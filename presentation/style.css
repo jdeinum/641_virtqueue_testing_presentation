@@ -1,0 +1,11 @@
+/* Serif headings (PT Serif), sans body (Inter); fonts are set in the headmatter */
+.slidev-layout h1,
+.slidev-layout h2,
+.slidev-layout h3 {
+  @apply font-serif;
+}
+
+/* letterbox around the slide: dark gray instead of black (slide background is in uno.config.ts) */
+:root {
+  --slidev-slide-container-background: #1c1c1f;
+}
