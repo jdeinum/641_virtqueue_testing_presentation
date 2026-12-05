@@ -5,7 +5,59 @@
   @apply font-serif;
 }
 
-/* letterbox around the slide: dark gray instead of black (slide background is in uno.config.ts) */
+/* letterbox around the slide: dark gray instead of black */
 :root {
   --slidev-slide-container-background: #1c1c1f;
+}
+
+/* every slide uses the cover's dark gray, not only the cover */
+.dark .slidev-layout {
+  background: #2a2a2e;
+}
+
+/* Shared palette for the figures in components/. Driver is blue, device is
+   orange, matching the left/right layout of the virtqueue figure. */
+:root {
+  --c-driver: #7aa2f7;
+  --c-device: #e0af68;
+  --c-bug: #f7768e;
+  --c-ok: #9ece6a;
+  --c-accent: #bb9af7;
+  --c-muted: #8a8a94;
+  --c-grid: #45454d;
+  --c-cell: #34343a;
+  --c-cell-head: #3e3e46;
+  --c-fg: #e8e6e3;
+  /* one colour per planted bug, used by every chart. Categorical slots 1-4 of
+     the dataviz reference palette (dark steps), validated on #2a2a2e for CVD
+     separation and contrast. */
+  --c-bug1: #338ced;
+  --c-bug2: #e76624;
+  --c-bug3: #00a888;
+  --c-bug4: #d28e05;
+}
+
+/* figure text: small, mono where it is code */
+.fig text {
+  fill: var(--c-fg);
+  font-family: Inter, sans-serif;
+}
+.fig .mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+.fig .muted {
+  fill: var(--c-muted);
+}
+.fig * {
+  transition:
+    opacity 0.45s ease,
+    fill 0.45s ease,
+    stroke 0.45s ease;
+}
+
+/* compact tables for results */
+.slidev-layout table.tight td,
+.slidev-layout table.tight th {
+  padding: 0.15rem 0.55rem;
+  font-size: 0.8rem;
 }
