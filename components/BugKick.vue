@@ -17,6 +17,8 @@ const s = computed(() => props.step)
 
 const driverCode = ['write desc', 'write ring', 'avail.idx ← 1', 'read event', 'kick: pending ← 1', 'wait for used']
 const deviceCode = ['pending ← 0', 'wait until pending', 'serve request']
+// a comment after a device line, drawn muted so it reads as a comment
+const deviceNote: Record<number, string> = { 0: '// clear it' }
 
 type Cell = { who: 'drv' | 'dev'; line: number; label: string; p: number; mark?: 'bug' | 'ok'; chunk?: number }
 const safe: Cell[] = [
@@ -76,7 +78,7 @@ const stroke = (c: Cell) => (c.mark === 'bug' ? 'var(--c-bug)' : c.mark === 'ok'
       <text style="fill: var(--c-device)" x="12" y="24" font-weight="700">Device</text>
       <text v-for="(l, i) in deviceCode" :key="i" x="14" :y="48 + i * 18" class="mono" style="font-size:13px"
         :style="{ fill: redLine('dev', i) ? 'var(--c-bug)' : 'var(--c-fg)' }"
-        :font-weight="redLine('dev', i) ? 700 : 400">{{ i + 1 }}  {{ l }}</text>
+        :font-weight="redLine('dev', i) ? 700 : 400">{{ i + 1 }}  {{ l }}<tspan v-if="deviceNote[i]" dx="8" font-weight="400" style="fill: var(--c-muted)">{{ deviceNote[i] }}</tspan></text>
       <text x="14" y="126" class="muted" style="font-size:11px">buggy: clears before checking for work</text>
     </g>
 

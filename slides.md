@@ -202,6 +202,27 @@ the bound is missed.
 clicks: 3
 ---
 
+# Drivers
+
+<div v-click="1" class="mt-8"><Drivers :step="Math.max(0, $clicks - 1)" /></div>
+
+<div v-click="3" class="text-center text-xl mt-6">
+
+a **driver** is the software the operating system uses to talk to a physical device
+
+</div>
+
+<!--
+Every device the OS talks to, a keyboard, a disk, a network card, has a
+driver. The driver knows the device's protocol, so the rest of the OS doesn't
+have to. In a VM, the device on the other side of the driver can itself be a
+program.
+-->
+
+---
+clicks: 3
+---
+
 # What Is a Paravirtual Device?
 
 <Paravirt :step="$clicks" />
@@ -460,7 +481,7 @@ Biased and sticky work the same way (sticky adds "who ran last" to the state).
 -->
 
 ---
-clicks: 2
+clicks: 3
 ---
 
 # PCT: Bug Depth
@@ -569,6 +590,16 @@ For a bug of depth d, PCT finds it in one run with probability at least
 1 / (n k^(d-1)): 1/n for the right priority order, and 1/k for each change
 point to land where it is needed. This holds for every program, so it is a
 worst case.
+
+If you overshoot d, you still find the bug as often or more. The problem is that
+the bound decreases by a factor of k with each change point, and so the real p_b
+stays the same, and the bound gets much smaller.
+
+Undershooting d is the dangerous direction, as p_b = 0 exactly. PCT at d = 1
+never finds bugs 1-3.
+
+Takeaway: pick d a little high, not low. You lose almost nothing in p_b, but
+the guarantee stops telling you anything useful about how many runs you need.
 -->
 
 ---
@@ -666,6 +697,8 @@ the 12 with $p_b = 0$: no failure in 1M runs
 </div>
 
 <!--
+
+Configurations are is a set of queue size, request count, bug, and schedule
 
 Some configurations had p_b = 0, namely the pct schedulers on bugs 1-3 which had
 depth = 2.

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Bug depth (Burckhardt et al.): the fewest ordering constraints between
 // steps of different threads that are enough to trigger the bug. Clicks:
-//   1 a depth-1 bug: one constraint
-//   2 a depth-2 bug: two constraints
+//   1 a depth 1 bug, an order violation: one constraint
+//   2 a depth 2 bug, an atomicity violation: T1's check and use are meant to
+//     run together, and T2 slips in between. Two constraints
 const props = defineProps<{ step: number }>()
 const on = (n: number) => (props.step >= n ? 1 : 0)
 const drv = 'var(--c-driver)'
@@ -20,6 +21,7 @@ const dev = 'var(--c-device)'
     <!-- depth 1: use before init -->
     <g :opacity="on(1)" transform="translate(10,0)">
       <text x="190" y="22" text-anchor="middle" font-weight="700" style="font-size:16px">depth 1</text>
+      <text x="190" y="42" text-anchor="middle" class="muted" style="font-size:13px">order violation</text>
       <text x="10" y="80" font-weight="700" :style="{ fill: drv, fontSize: '14px' }">T1</text>
       <text x="10" y="170" font-weight="700" :style="{ fill: dev, fontSize: '14px' }">T2</text>
       <line x1="40" y1="75" x2="370" y2="75" style="stroke: var(--c-grid)" />
@@ -35,6 +37,10 @@ const dev = 'var(--c-device)'
     <!-- depth 2: atomicity violation -->
     <g :opacity="on(2)" transform="translate(430,0)">
       <text x="190" y="22" text-anchor="middle" font-weight="700" style="font-size:16px">depth 2</text>
+      <text x="190" y="42" text-anchor="middle" class="muted" style="font-size:13px">atomicity violation</text>
+      <!-- T1 assumes its check and use run together -->
+      <rect x="42" y="52" width="336" height="46" rx="8" fill="none" style="stroke: var(--c-driver)" stroke-dasharray="5 4" opacity="0.7" />
+      <text x="48" y="116" style="font-size:12px; fill: var(--c-driver)">assumed atomic</text>
       <text x="10" y="80" font-weight="700" :style="{ fill: drv, fontSize: '14px' }">T1</text>
       <text x="10" y="170" font-weight="700" :style="{ fill: dev, fontSize: '14px' }">T2</text>
       <line x1="40" y1="75" x2="370" y2="75" style="stroke: var(--c-grid)" />

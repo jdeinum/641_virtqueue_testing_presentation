@@ -8,18 +8,6 @@ import { computed } from 'vue'
 const props = defineProps<{ step: number }>()
 const s = computed(() => props.step)
 
-const captions = [
-  'one driver, one device, shared guest memory',
-  'driver writes descriptor 0 (a 512 byte buffer)',
-  'driver writes the head (0) into the available ring',
-  'driver publishes it: avail.idx ← 1',
-  'driver kicks the device',
-  'device reads avail.idx, the ring entry, then the descriptor',
-  'device puts (0, 512) in the used ring, used.idx ← 1',
-  'device interrupts the driver',
-  'driver reads the used ring and frees descriptor 0',
-]
-
 const cw = 84
 const ch = 28
 const cx = (i: number) => 200 + i * cw
@@ -45,8 +33,15 @@ const descFilled = computed(() => s.value >= 1 && s.value < 8)
     <!-- driver and device -->
     <rect x="20" y="60" width="110" height="300" rx="6" fill="var(--c-cell-head)" :stroke="DRV" stroke-width="2" />
     <text x="75" y="215" text-anchor="middle" font-weight="700" :fill="DRV">Driver</text>
+    <text x="75" y="237" text-anchor="middle" style="font-size:13px" :fill="DRV">thread 1</text>
     <rect x="690" y="60" width="110" height="300" rx="6" fill="var(--c-cell-head)" :stroke="DEV" stroke-width="2" />
     <text x="745" y="215" text-anchor="middle" font-weight="700" :fill="DEV">Device</text>
+    <text x="745" y="237" text-anchor="middle" style="font-size:13px" :fill="DEV">thread 2</text>
+
+    <!-- the rings and table all live in memory both threads share -->
+    <rect x="178" y="38" width="464" height="336" rx="10" fill="none" style="stroke: var(--c-accent)" stroke-width="1.5" stroke-dasharray="6 4" />
+    <rect x="190" y="30" width="146" height="16" fill="var(--c-bg)" />
+    <text x="198" y="43" font-weight="700" style="font-size:12px; fill: var(--c-accent)">shared memory (state)</text>
 
     <!-- (b) available ring -->
     <text x="410" y="58" text-anchor="middle" style="font-size:13px" class="muted">available ring (driver → device)</text>
@@ -106,8 +101,4 @@ const descFilled = computed(() => s.value >= 1 && s.value < 8)
       </marker>
     </defs>
   </svg>
-  <div class="flex justify-between gap-6 text-sm opacity-80 -mt-2 px-4">
-    <span>{{ captions[Math.min(s, captions.length - 1)] }}</span>
-    <span v-if="s > 0" class="opacity-70 whitespace-nowrap">each highlighted access = one scheduling point</span>
-  </div>
 </template>
