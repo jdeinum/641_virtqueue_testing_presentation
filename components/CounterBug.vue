@@ -1,9 +1,12 @@
 <script setup lang="ts">
 // The report's Algorithm 1: T1 aborts if C >= 2^10 and otherwise resets C to 1,
 // T2 doubles C. Two modes, one per slide:
-//   typical:  0 code, 1 first pick of a coin flip schedule, 2 the rest of it
-//   required: 0 code, 1 first pick of the schedule the bug needs, 2 the rest,
-//             3 its probability under a coin flip, (1/2)^10. Once C reaches
+//   typical:  0 code, 1..3 the first three picks of a coin flip schedule, one
+//             per click (C: 1, 2, 4), 4 the rest of it
+//   required: 0 the coin flip schedule the typical slide ended on, 1 the
+//             abort check turns red, 2 the whole schedule the bug needs, all
+//             at once (no tick animation), 3 its probability under a coin
+//             flip, (1/2)^10. Once C reaches
 //             1024 the abort is certain: doubling never lowers C, and the next
 //             T1 step aborts.
 import { computed, onUnmounted, ref, watch } from 'vue'
@@ -31,7 +34,8 @@ const typical = trace([1, 2, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1, 1, 2, 2, 1])
 // from C = 1: T2 ten times in a row
 const required = trace([2, 2, 2, 2, 2, 2, 2, 2, 2, 2])
 
-const full = computed(() => (props.mode === 'required' ? required : typical))
+// the required slide opens on the typical schedule, then swaps at click 2
+const full = computed(() => (props.mode === 'required' && props.step >= 2 ? required : typical))
 // How many squares are on screen. Going from the first square to the whole
 // schedule ticks one square at a time, so shared C counts along with them.
 const TICK_MS = 180
@@ -41,9 +45,13 @@ watch(
   () => [props.step, props.mode] as const,
   () => {
     clearInterval(timer)
-    const target = props.step >= 2 ? full.value.length : props.step >= 1 ? 1 : 0
-    // only animate forward from the first square; anything else jumps
-    if (shown.value < 1 || target <= shown.value) {
+    const required = props.mode === 'required'
+    const target = required
+      ? full.value.length
+      : props.step >= 4 ? full.value.length : props.step
+    // only the rest of the typical schedule ticks in; single picks and the
+    // whole required schedule jump straight there
+    if (required || target < full.value.length || shown.value < 1 || target <= shown.value) {
       shown.value = target
       return
     }
@@ -75,7 +83,9 @@ const x0 = computed(() => 400 - (full.value.length * cw) / 2)
       <rect width="230" height="96" rx="6" fill="var(--c-cell)" stroke="var(--c-driver)" />
       <text x="12" y="24" font-weight="700" fill="var(--c-driver)">Thread 1</text>
       <text x="12" y="50" class="mono" style="font-size:14px">loop:</text>
-      <text x="30" y="68" class="mono" style="font-size:14px">if C ≥ 1024: abort()</text>
+      <text x="30" y="68" class="mono" style="font-size:14px"
+        :style="{ fill: mode === 'required' && step >= 1 ? 'var(--c-bug)' : 'var(--c-fg)' }"
+        :font-weight="mode === 'required' && step >= 1 ? 700 : 400">if C ≥ 1024: abort()</text>
       <text x="30" y="86" class="mono" style="font-size:14px">else: C ← 1</text>
     </g>
     <g transform="translate(530,20)">
@@ -97,7 +107,7 @@ const x0 = computed(() => 400 - (full.value.length * cw) / 2)
     </g>
 
     <!-- schedule ribbon -->
-    <g v-for="(cell, i) in cells" :key="`${mode}-${i}`" :transform="`translate(${x0 + i * cw},188)`"
+    <g v-for="(cell, i) in cells" :key="`${full === required ? 'req' : 'typ'}-${i}`" :transform="`translate(${x0 + i * cw},188)`"
       class="cell">
       <rect width="40" height="34" rx="4" fill="var(--c-cell)"
         :stroke="cell.t === 1 ? 'var(--c-driver)' : 'var(--c-device)'" stroke-width="1.5" />

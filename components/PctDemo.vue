@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // PCT with n = 2 threads and depth d = 2. Clicks: 1 the highest priority thread
 // runs until the change point, 2 its priority drops and the other thread takes
-// over, 3 where the bound comes from.
+// over. The bound is on its own slide.
 import { computed } from 'vue'
 
 const props = defineProps<{ step: number }>()
@@ -17,7 +17,7 @@ const color = (t: 1 | 2) => (t === 1 ? 'var(--c-driver)' : 'var(--c-device)')
 </script>
 
 <template>
-  <svg class="fig" viewBox="0 0 780 320" width="100%">
+  <svg class="fig" viewBox="0 0 780 250" width="100%">
     <!-- lanes with current priority -->
     <g v-for="t in [1, 2] as const" :key="t">
       <text x="20" :y="t === 1 ? 64 : 134" font-weight="700" :fill="color(t)">T{{ t }}</text>
@@ -48,12 +48,5 @@ const color = (t: 1 | 2) => (t === 1 ? 'var(--c-driver)' : 'var(--c-device)')
       at k₁ the running thread drops to priority 1, so T2 runs until it finishes or blocks
     </text>
 
-    <g v-if="step >= 3" style="font-size:14px">
-      <text x="440" y="222" text-anchor="middle">random priority order: 1/n chance the right thread starts on top</text>
-      <text x="440" y="248" text-anchor="middle">each of the d − 1 change points: 1/k chance it lands on the right step</text>
-      <text x="440" y="290" text-anchor="middle" style="font-size:18px" font-weight="700" fill="var(--c-accent)">
-        P(find a depth-d bug) ≥ 1 / (n · k^(d−1))
-      </text>
-    </g>
   </svg>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // How the problem is made tractable, following the report. Clicks: 1 a device
-// and driver are two threads, 2 the spec fixes each side's moves, 3 bounding
+// and driver are two threads, 2 the spec fixes each side's atomic steps, 3 bounding
 // the request count r bounds every run.
 import { computed } from 'vue'
 import { linScale, logScale } from '../utils/chart'
@@ -10,7 +10,7 @@ const s = computed(() => props.step)
 
 const constraints = [
   { title: 'Two parties', body: 'one driver, one device' },
-  { title: 'The spec fixes the moves', body: 'each side follows a short script' },
+  { title: 'The spec fixes the steps', body: 'each request is the same short script of atomic steps' },
   { title: 'Bound the requests r', body: 'every run ends' },
 ]
 
@@ -62,9 +62,6 @@ const fmt = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `
         <line x1="182" y1="130" x2="223" y2="130" stroke="var(--c-fg)" />
         <line x1="377" y1="130" x2="418" y2="130" stroke="var(--c-fg)" />
         <text x="300" y="220" text-anchor="middle" style="font-size:16px">n = 2: a device and its driver are a two-thread program</text>
-        <text x="300" y="248" text-anchor="middle" class="muted" style="font-size:13px">
-          96% of real concurrency bugs need ≤ 2 threads (Lu et al., 2008)
-        </text>
       </g>
 
       <!-- 2: each side's script from the spec -->
@@ -73,15 +70,12 @@ const fmt = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `
           <text x="0" :y="side === 0 ? 46 : 176" font-weight="700" style="font-size:14px"
             :fill="side === 0 ? 'var(--c-driver)' : 'var(--c-device)'">{{ side === 0 ? 'Driver' : 'Device' }}</text>
           <g v-for="(label, i) in row" :key="label + i"
-            :transform="`translate(${(i % 5) * 120},${(side === 0 ? 56 : 186) + Math.floor(i / 5) * 40})`">
+            :transform="`translate(${2 + (i % 5) * 119},${(side === 0 ? 56 : 186) + Math.floor(i / 5) * 40})`">
             <rect width="112" height="30" rx="5" fill="var(--c-cell)"
               :stroke="side === 0 ? 'var(--c-driver)' : 'var(--c-device)'" />
             <text x="56" y="19" text-anchor="middle" class="mono" style="font-size:10px">{{ label }}</text>
           </g>
         </g>
-        <text x="300" y="290" text-anchor="middle" class="muted" style="font-size:13px">
-          every step is fixed by the VIRTIO spec · only the interleaving is free
-        </text>
       </g>
 
       <!-- 3: bounding r bounds the state space -->

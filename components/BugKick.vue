@@ -1,89 +1,128 @@
 <script setup lang="ts">
-// Bug 4 (kick lost while the device activates) as two schedules. Clicks: 1 the
-// schedule that loses the kick, 2 one that doesn't, 3 the closed forms.
+// Bug 4 (kick lost while the device activates), drawn like the Why Care
+// slides: code per thread, shared state in the middle, a schedule ribbon (one
+// row per thread). Clicks:
+//   0 the code: the buggy device starts by clearing any pending kick
+//   1..4 a safe interleaving, chunk by chunk: the device clears and waits,
+//        the driver's 5 steps, the device serves, the driver waits
+//   5 its caption: the kick wakes the waiting device
+//   6..9 the bug interleaving, chunk by chunk: the driver's 5 steps (the
+//        kick sets pending), the clear that wipes it, the device waits, the
+//        driver waits
+//   10 its caption: both sides wait forever
 import { computed } from 'vue'
 
 const props = defineProps<{ step: number }>()
+const s = computed(() => props.step)
 
-type Slot = { who: 'drv' | 'dev'; label: string; mark?: 'bug' | 'ok' | 'pending' }
+const driverCode = ['write desc', 'write ring', 'avail.idx ← 1', 'read event', 'kick: pending ← 1', 'wait for used']
+const deviceCode = ['pending ← 0', 'wait until pending', 'serve request']
 
-const bad: Slot[] = [
-  { who: 'drv', label: 'write desc' },
-  { who: 'drv', label: 'write ring' },
-  { who: 'drv', label: 'avail.idx' },
-  { who: 'drv', label: 'read event' },
-  { who: 'drv', label: 'kick', mark: 'pending' },
-  { who: 'dev', label: 'Clear', mark: 'bug' },
-  { who: 'dev', label: 'Wait' },
-  { who: 'drv', label: 'Wait' },
+type Cell = { who: 'drv' | 'dev'; line: number; label: string; p: number; mark?: 'bug' | 'ok'; chunk?: number }
+const safe: Cell[] = [
+  { who: 'dev', line: 1, label: 'clear', p: 0, chunk: 1 },
+  { who: 'dev', line: 2, label: 'wait', p: 0, chunk: 1 },
+  { who: 'drv', line: 1, label: 'desc', p: 0, chunk: 2 },
+  { who: 'drv', line: 2, label: 'ring', p: 0, chunk: 2 },
+  { who: 'drv', line: 3, label: 'idx', p: 0, chunk: 2 },
+  { who: 'drv', line: 4, label: 'event', p: 0, chunk: 2 },
+  { who: 'drv', line: 5, label: 'kick', p: 1, mark: 'ok', chunk: 2 },
+  { who: 'dev', line: 3, label: 'serve', p: 0, chunk: 3 },
+  { who: 'drv', line: 6, label: 'wait', p: 0, chunk: 4 },
 ]
-const good: Slot[] = [
-  { who: 'dev', label: 'Clear' },
-  { who: 'dev', label: 'Wait' },
-  { who: 'drv', label: 'write desc' },
-  { who: 'drv', label: 'write ring' },
-  { who: 'drv', label: 'avail.idx' },
-  { who: 'drv', label: 'read event' },
-  { who: 'drv', label: 'kick', mark: 'ok' },
-  { who: 'dev', label: 'wakes up' },
+const bad: Cell[] = [
+  { who: 'drv', line: 1, label: 'desc', p: 0, chunk: 6 },
+  { who: 'drv', line: 2, label: 'ring', p: 0, chunk: 6 },
+  { who: 'drv', line: 3, label: 'idx', p: 0, chunk: 6 },
+  { who: 'drv', line: 4, label: 'event', p: 0, chunk: 6 },
+  { who: 'drv', line: 5, label: 'kick', p: 1, chunk: 6 },
+  { who: 'dev', line: 1, label: 'clear', p: 0, mark: 'bug', chunk: 7 },
+  { who: 'dev', line: 2, label: 'wait', p: 0, chunk: 8 },
+  { who: 'drv', line: 6, label: 'wait', p: 0, chunk: 9 },
 ]
+const BUG = 6
+const full = computed(() => (s.value >= BUG ? bad : safe))
+const cells = computed(() => full.value.filter((c) => c.chunk! <= s.value))
+const pending = computed(() => {
+  const c = cells.value
+  return c.length ? c[c.length - 1].p : 0
+})
+// red once the clear has wiped the kick
+const bug = computed(() => s.value >= BUG + 1)
+// the waits that never return in the bug interleaving
+const redLine = (who: 'drv' | 'dev', i: number) =>
+  (who === 'dev' && i === 1 && s.value >= BUG + 2) || (who === 'drv' && i === 5 && s.value >= BUG + 3)
 
-const slots = computed(() => (props.step >= 2 ? good : props.step >= 1 ? bad : []))
-const W = 74
-const X = (i: number) => 150 + i * W
-const laneY = { drv: 50, dev: 130 }
+const CW = 58
+// laid out for the whole schedule, so cells don't move as chunks appear
+const x0 = computed(() => 400 - (full.value.length * CW) / 2)
+const rowY = { drv: 204, dev: 254 }
 const color = (w: 'drv' | 'dev') => (w === 'drv' ? 'var(--c-driver)' : 'var(--c-device)')
+const stroke = (c: Cell) => (c.mark === 'bug' ? 'var(--c-bug)' : c.mark === 'ok' ? 'var(--c-ok)' : color(c.who))
 </script>
 
 <template>
-  <svg class="fig" viewBox="0 0 760 330" width="100%">
-    <text x="20" y="74" font-weight="700" fill="var(--c-driver)">Driver</text>
-    <text x="20" y="154" font-weight="700" fill="var(--c-device)">Device</text>
-    <line x1="140" y1="105" x2="745" y2="105" stroke="var(--c-grid)" />
-    <line x1="140" y1="185" x2="745" y2="185" stroke="var(--c-grid)" />
-
-    <g v-for="(sl, i) in slots" :key="`${step >= 2}-${i}`">
-      <rect :x="X(i) + 2" :y="laneY[sl.who]" :width="W - 4" height="44" rx="5" fill="var(--c-cell)"
-        :stroke="sl.mark === 'bug' ? 'var(--c-bug)' : sl.mark === 'ok' ? 'var(--c-ok)' : color(sl.who)"
-        :stroke-width="sl.mark ? 3 : 1.5" />
-      <text :x="X(i) + W / 2" :y="laneY[sl.who] + 27" text-anchor="middle" style="font-size:12px">{{ sl.label }}</text>
-      <text :x="X(i) + W / 2" y="205" text-anchor="middle" class="muted mono" style="font-size:11px">{{ i + 1 }}</text>
+  <svg class="fig" viewBox="0 0 800 364" width="100%">
+    <!-- the two threads -->
+    <g transform="translate(30,6)">
+      <rect width="240" height="148" rx="6" fill="var(--c-cell)" stroke="var(--c-driver)" />
+      <text style="fill: var(--c-driver)" x="12" y="24" font-weight="700">Driver</text>
+      <text v-for="(l, i) in driverCode" :key="i" x="14" :y="48 + i * 18" class="mono" style="font-size:13px"
+        :style="{ fill: redLine('drv', i) ? 'var(--c-bug)' : 'var(--c-fg)' }"
+        :font-weight="redLine('drv', i) ? 700 : 400">{{ i + 1 }}  {{ l }}</text>
+    </g>
+    <g transform="translate(530,6)">
+      <rect width="240" height="148" rx="6" fill="var(--c-cell)" stroke="var(--c-device)" />
+      <text style="fill: var(--c-device)" x="12" y="24" font-weight="700">Device</text>
+      <text v-for="(l, i) in deviceCode" :key="i" x="14" :y="48 + i * 18" class="mono" style="font-size:13px"
+        :style="{ fill: redLine('dev', i) ? 'var(--c-bug)' : 'var(--c-fg)' }"
+        :font-weight="redLine('dev', i) ? 700 : 400">{{ i + 1 }}  {{ l }}</text>
+      <text x="14" y="126" class="muted" style="font-size:11px">buggy: clears before checking for work</text>
     </g>
 
-    <!-- annotations -->
-    <g v-if="step === 0">
-      <text x="400" y="240" text-anchor="middle" style="font-size:15px">
-        buggy device starts with <tspan class="mono" fill="var(--c-device)">Clear</tspan> (drop any pending kick),
-        then <tspan class="mono" fill="var(--c-device)">Wait</tspan>
-      </text>
-      <text x="400" y="268" text-anchor="middle" class="muted" style="font-size:13px">
-        the fix: Clear, then check avail.idx before waiting
-      </text>
+    <!-- shared state -->
+    <g transform="translate(400,72)">
+      <rect x="-100" y="-48" width="200" height="96" rx="8" fill="var(--c-cell-head)"
+        :stroke="bug ? 'var(--c-bug)' : 'var(--c-grid)'" stroke-width="2" />
+      <text y="-22" text-anchor="middle" class="muted" style="font-size:13px">shared memory</text>
+      <text y="20" text-anchor="middle" class="mono" style="font-size:24px" font-weight="700"
+        :style="{ fill: bug ? 'var(--c-bug)' : 'var(--c-fg)' }">pending = {{ pending }}</text>
     </g>
-    <g v-if="step === 1">
-      <path :d="`M${X(4) + W / 2} 96 Q ${X(5)} 108 ${X(5) + W / 2} 128`" fill="none" stroke="var(--c-bug)"
-        stroke-width="1.5" stroke-dasharray="4 3" />
-      <text :x="X(5) + W / 2" y="245" text-anchor="middle" style="font-size:13px" fill="var(--c-bug)">kick discarded</text>
-      <text x="400" y="280" text-anchor="middle" style="font-size:16px" fill="var(--c-bug)" font-weight="700">
-        both sides wait forever → deadlock
-      </text>
+
+    <!-- schedule ribbon, one row per thread -->
+    <g :opacity="cells.length ? 1 : 0">
+      <text :x="x0 - 12" :y="rowY.drv + 22" text-anchor="end" font-weight="700" style="font-size:13px; fill: var(--c-driver)">Driver</text>
+      <text :x="x0 - 12" :y="rowY.dev + 22" text-anchor="end" font-weight="700" style="font-size:13px; fill: var(--c-device)">Device</text>
+      <text :x="x0 - 12" y="192" text-anchor="end" class="muted mono" style="font-size:11px">pending</text>
     </g>
-    <g v-if="step === 2">
-      <path :d="`M${X(6) + W / 2} 96 Q ${X(7)} 108 ${X(7) + W / 2} 128`" fill="none" stroke="var(--c-ok)" stroke-width="1.5" />
-      <text x="400" y="260" text-anchor="middle" style="font-size:16px" fill="var(--c-ok)" font-weight="700">
-        device was already waiting, so the kick wakes it
-      </text>
+    <g v-for="(c, i) in cells" :key="`${bug}-${i}`" class="cell">
+      <rect :x="x0 + i * CW + 3" :y="rowY[c.who]" :width="CW - 6" height="34" rx="4" fill="var(--c-cell)"
+        :stroke="stroke(c)" :stroke-width="c.mark ? 2.5 : 1.5" />
+      <text :x="x0 + i * CW + CW / 2" :y="rowY[c.who] + 22" text-anchor="middle" style="font-size:12px">{{ c.label }}</text>
+      <text :x="x0 + i * CW + CW / 2" y="192" text-anchor="middle" class="mono" style="font-size:11px"
+        :style="{ fill: c.mark === 'bug' ? 'var(--c-bug)' : 'var(--c-muted)' }">{{ c.p }}</text>
     </g>
-    <g v-if="step >= 3">
-      <text x="400" y="240" text-anchor="middle" style="font-size:14px">
-        exposed ⇔ the driver's first 5 steps all run before the device's first step
-      </text>
-      <g style="font-size:14px" class="mono">
-        <text x="120" y="275">uniform: (½)⁵ = 1/32</text>
-        <text x="420" y="275">biased(p): p⁵</text>
-        <text x="120" y="305">sticky(s): s⁴ / 2</text>
-        <text x="420" y="305">PCT: ½ · ((k−4)/k)^(d−1)</text>
-      </g>
-    </g>
+
+    <!-- captions -->
+    <text v-if="s >= 5 && s < BUG" x="400" y="334" text-anchor="middle" style="font-size:16px; fill: var(--c-ok)" font-weight="700">
+      the device was already waiting, so the kick wakes it
+    </text>
+    <text v-if="s === BUG + 4" x="400" y="334" text-anchor="middle" style="font-size:16px; fill: var(--c-bug)" font-weight="700">
+      clear wipes the kick → both sides wait forever: deadlock
+    </text>
   </svg>
 </template>
+
+<style scoped>
+.cell {
+  animation: cell-in 0.35s ease both;
+}
+@keyframes cell-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+</style>

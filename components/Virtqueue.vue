@@ -15,7 +15,7 @@ const captions = [
   'driver publishes it: avail.idx ← 1',
   'driver kicks the device',
   'device reads avail.idx, the ring entry, then the descriptor',
-  'device writes (head 0, 512 bytes) to the used ring, then used.idx ← 1',
+  'device puts (0, 512) in the used ring, used.idx ← 1',
   'device interrupts the driver',
   'driver reads the used ring and frees descriptor 0',
 ]
@@ -106,8 +106,8 @@ const descFilled = computed(() => s.value >= 1 && s.value < 8)
       </marker>
     </defs>
   </svg>
-  <div class="flex justify-between text-sm opacity-80 -mt-2 px-4">
+  <div class="flex justify-between gap-6 text-sm opacity-80 -mt-2 px-4">
     <span>{{ captions[Math.min(s, captions.length - 1)] }}</span>
-    <span v-if="s > 0" class="opacity-70">each highlighted access = one scheduling point</span>
+    <span v-if="s > 0" class="opacity-70 whitespace-nowrap">each highlighted access = one scheduling point</span>
   </div>
 </template>

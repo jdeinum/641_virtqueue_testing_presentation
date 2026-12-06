@@ -4,7 +4,7 @@ fonts:
   sans: Inter
   serif: PT Serif
   mono: JetBrains Mono
-title: How loose are the bounds?
+title: How Loose Are the Bounds?
 class: text-center text-white
 layout: cover
 background: "#2a2a2e"
@@ -13,39 +13,27 @@ transition: fade
 mdc: true
 ---
 
-# Exact Bug Finding Probabilities as Ground Truth for Concurrency Testing of Virtio Devices
+# How Loose Are the Bounds?
 
-Jacob Deinum
+<div class="text-xl opacity-80 italic">Exact bug-finding probabilities for concurrency testing a virtio virtqueue</div>
 
-<!--
--->
+<div class="mt-12">Jacob Deinum</div>
 
 ---
-clicks: 3
+clicks: 5
 ---
 
 # Why Care?
 
 <div v-click="1"><CounterBug :step="Math.max(0, $clicks - 1)" /></div>
 
-<!--
-Facts: report Algorithm 1. A typical coin flip schedule keeps C small, since
-every T1 step resets it.
--->
-
 ---
-clicks: 3
+clicks: 4
 ---
 
 # Why Care?
 
-<CounterBug mode="required" :step="$clicks" />
-
-<!--
-Facts: starting from C = 1, T2 has to double C ten times in a row:
-(1/2)^10 = 1/1024 ≈ 0.001. Once C reaches 1024 the abort is certain, since
-doubling never lowers C and the next T1 step aborts.
--->
+<div v-click="1"><CounterBug mode="required" :step="Math.max(0, $clicks - 1)" /></div>
 
 ---
 
@@ -77,15 +65,9 @@ One access is assumed to happen before another, but nothing enforces that order
 
 </div>
 
-<div class="absolute bottom-6 left-14 text-xs opacity-60">
+<div class="absolute bottom-6 left-14 text-xs opacity-60" v-click="1">
 Definitions and data: Lu et al., <i>Learning from Mistakes</i>, 2008
 </div>
-
-<!--
-Facts: Lu et al. 105 bugs from MySQL, Apache, Mozilla, OpenOffice. 92% manifest
-once a partial order over at most 4 accesses is enforced. This is why two
-parties and a few requests is enough.
--->
 
 ---
 clicks: 3
@@ -94,11 +76,6 @@ clicks: 3
 # Background: Scheduling as a Tree
 
 <div v-click="1"><SchedTree :step="Math.max(0, $clicks - 1)" /></div>
-
-<!--
-Facts: the scheduler picks an enabled thread at each step. Blocked threads drop
-out, so probabilities depend on which threads are enabled.
--->
 
 ---
 
@@ -110,54 +87,79 @@ Given a set of **hand planted, real world bugs** in a simplified virtqueue model
 
 </div>
 
+<div class="mt-10">
 <v-clicks>
 
 1. **Which scheduling algorithms are best** at finding these bugs?
 2. If an algorithm gives a **lower bound** on finding a bug, **how loose** is it?
 
 </v-clicks>
-
-<!--
--->
+</div>
 
 ---
 
 # Prior Work
 
-<table class="text-sm">
-<thead><tr><th>Group</th><th>Example</th><th>What it gives</th><th>Missing</th></tr></thead>
+<table v-click="1" class="tight">
+<thead><tr><th>Work</th><th>What it gives</th><th>Missing</th></tr></thead>
 <tbody>
-<tr v-click><td>Probabilistic guarantees</td><td>PCT (Burckhardt et al., 2010)</td><td>worst case lower bound on p<sub>b</sub></td><td>how far a real bug sits above it</td></tr>
-<tr v-click><td>Empirical comparison</td><td>SCTBench (2016), SURW (2025)</td><td>bugs found per run budget</td><td>ground truth to check counts against</td></tr>
-<tr v-click><td>Probabilistic model checking</td><td>Storm (2020)</td><td>exact absorption probabilities</td><td>applied to the testing scheduler itself</td></tr>
+<tr v-click="1"><td><b>PCT</b> <span class="opacity-60">Burckhardt et al., 2010</span></td><td>randomized scheduler, worst case lower bound on p<sub>b</sub></td><td>how far a real bug sits above the bound</td></tr>
+<tr v-click="2"><td><b>CHESS</b> <span class="opacity-60">Musuvathi et al., 2008</span></td><td>controls every scheduling decision, pausing only at synchronization</td><td>how likely a random schedule hits the bug</td></tr>
+<tr v-click="3"><td><b>Learning from Mistakes</b> <span class="opacity-60">Lu et al., 2008</span></td><td>105 real bugs: 97% atomicity or order violations, 96% need ≤ 2 threads</td><td>a way to test for them; it justifies small bounds</td></tr>
+<tr v-click="4"><td><b>Deterministic simulation testing</b> <span class="opacity-60">FoundationDB, 2021</span></td><td>the whole system on one seeded scheduler, so any failure replays</td><td>how likely a run is to hit the bug</td></tr>
+<tr v-click="5"><td><b>Fuzzing</b> <span class="opacity-60">Nyx, 2021</span></td><td>explores device inputs at scale</td><td>varies inputs, not interleavings</td></tr>
+<tr v-click="6"><td><b>Empirical comparisons</b> <span class="opacity-60">SCTBench, 2016; SURW, 2025</span></td><td>bugs found per run budget, across schedulers</td><td>ground truth to check the counts against</td></tr>
 </tbody>
 </table>
 
-<div v-click class="mt-6 text-sm opacity-80">
+---
+clicks: 9
+---
 
-Adjacent: device fuzzers (Nyx, 2021) vary inputs, not interleavings · DST in industry (FoundationDB, 2021) · harness design from CHESS (2008)
+# The Base Model
 
+<div v-click="1"><BaseModel :step="Math.max(0, $clicks - 1)" /></div>
+
+---
+clicks: 9
+---
+
+# The Problem
+
+<div v-click="1"><Explosion :step="Math.max(0, $clicks - 1)" /></div>
+
+---
+
+# Scoping the Problem
+
+<div class="grid grid-cols-3 gap-6 mt-10">
+<div v-click class="p-5 rounded border-2 border-[#7aa2f7] flex flex-col gap-3">
+<div class="text-sm opacity-60">shrinks <i>k</i></div>
+<div class="text-lg font-bold">1. Fewer scheduling points</div>
+<div class="text-sm opacity-80">pause only before synchronization and shared accesses; the local work in between runs atomically</div>
+<div class="text-xs opacity-60 mt-auto">CHESS (Musuvathi et al., 2008)</div>
+</div>
+<div v-click class="p-5 rounded border-2 border-[#e0af68] flex flex-col gap-3">
+<div class="text-sm opacity-60">shrinks <i>n</i></div>
+<div class="text-lg font-bold">2. Fewer threads</div>
+<div class="text-sm opacity-80">test two threads at a time: 96% of real concurrency bugs need at most two</div>
+<div class="text-xs opacity-60 mt-auto">Lu et al., 2008</div>
+</div>
+<div v-click class="p-5 rounded border-2 border-[#9ece6a] flex flex-col gap-3">
+<div class="text-sm opacity-60">makes <i>k</i> finite</div>
+<div class="text-lg font-bold">3. Bounded depth</div>
+<div class="text-sm opacity-80">cap how many steps a run may take, so every run ends and p<sub>b</sub> is defined</div>
+<div class="text-xs opacity-60 mt-auto">here: a limit on requests</div>
+</div>
 </div>
 
-<!--
-Facts: none of these knows the true p_b for the program being tested.
--->
-
 ---
-clicks: 4
+clicks: 3
 ---
 
-# Why Bound the Problem?
+# What Is a Paravirtual Device?
 
-<Bounding :step="$clicks" />
-
-<!--
-Facts: (nk)!/(k!)^n interleavings for n threads of k steps each. Two threads
-of 50 steps already give about 10^29 schedules; if threads loop forever, runs
-never end and p_b is not even defined over finite runs. So: fix n = 2 with a
-device-driver pair, and bound the steps with a request limit r (the spec gives
-each request a fixed script, about 19 steps per request).
--->
+<Paravirt :step="$clicks" />
 
 ---
 clicks: 3
@@ -167,19 +169,6 @@ clicks: 3
 
 <Scoping :step="$clicks" />
 
-<!--
-Facts: follows the report's scoping. Two parties (Lu et al.: 96% of bugs need
-at most 2 threads). The VIRTIO spec fixes each side's script: 11 program
-counters each, so only the interleaving is free. Bounding r bounds every run:
-k is about 19 steps per request, and states grow from 50 (r=1) to about 855k
-(r=14) for bug 1 at q=2.
-
-Tractable: every reachable state can be enumerated, so p_b is exact, with no
-sampling. Interesting: the bugs are real ones from rust-vmm, Firecracker and
-Cloud Hypervisor, and every virtio device (net, blk, vsock, ...) uses this
-transport.
--->
-
 ---
 clicks: 9
 ---
@@ -187,12 +176,6 @@ clicks: 9
 # The Virtio Split Virtqueue
 
 <div class="w-[92%] mx-auto -mt-4"><div v-click="1"><Virtqueue :step="Math.max(0, $clicks - 1)" /></div></div>
-
-<!--
-Facts: paravirtualized device. Driver in the guest, device in the VMM. The
-spec defines every access, which gives well defined state transitions. Event
-index suppression (used_event, avail_event) is where real lost wakeup bugs are.
--->
 
 ---
 
@@ -217,146 +200,273 @@ index suppression (used_event, avail_event) is where real lost wakeup bugs are.
 </div>
 </div>
 
-<!--
-Facts (the harness, kept out of the slides):
-- Sans-IO: driver and device are plain state machines. Each step yields one
-  effect (Read, Write, Notify, Clear, Wait, Halt), i.e. one shared memory
-  access, which is one scheduling point. The engine picks who steps next.
-  Follows CHESS in controlling every scheduling decision, without intercepting
-  calls. The same step function drives the seeded runs and the exact analysis,
-  so they can't disagree.
-- A global state = driver + device program counters and counters, the shared
-  memory (descriptor table, rings, event indices), pending kick/interrupt flags
-  and a fault flag. It is Clone + Eq + Hash, so equal states merge into one node.
-- Nondeterminism: memory starts zeroed, q and r fixed so every run ends,
-  sequentially consistent memory; schedules come from a ChaCha8Rng seed and
-  every choice is recorded for replay.
-- A run fails on: no task enabled (deadlock / lost wakeup), or a task's own
-  check (stale descriptor, bad head). The correct protocol never fails under
-  any schedule.
--->
+---
+clicks: 4
+---
+
+# The Harness
+
+<Harness :step="$clicks" />
+
+---
+
+# Finding the Bugs
+
+<div class="text-center text-lg mt-6" v-click="1">
+
+To see which strategy finds bugs best, we need **real bugs** to look for
+
+</div>
+
+<div class="grid grid-cols-3 gap-5 mt-10">
+<div v-click="2" class="p-4 rounded border-2 border-[#7aa2f7] flex flex-col gap-2">
+<div class="font-bold">1. Search commit messages</div>
+<div class="text-sm opacity-80">in rust-vmm, Firecracker and Cloud Hypervisor, for keywords like <i>fence</i>, <i>memory ordering</i>, <i>event index</i>, <i>lost</i> or <i>missed notification</i></div>
+</div>
+<div v-click="3" class="p-4 rounded border-2 border-[#e0af68] flex flex-col gap-2">
+<div class="font-bold">2. Walk file histories</div>
+<div class="text-sm opacity-80">read the git history of each project's virtqueue files, fix by fix</div>
+</div>
+<div v-click="4" class="p-4 rounded border-2 border-[#9ece6a] flex flex-col gap-2">
+<div class="font-bold">3. Plant the fix in reverse</div>
+<div class="text-sm opacity-80">keep the bugs that fit the two-party model, and undo each fix in the model</div>
+</div>
+</div>
 
 ---
 
 # The Bugs
 
-<table class="text-sm">
-<thead><tr><th>#</th><th>Bug</th><th>From</th><th>Shows up as</th><th>Depth</th></tr></thead>
+<table v-click="1" class="text-sm bugs">
+<thead><tr><th>#</th><th>Bug</th><th>From</th><th>Result</th><th>Depth</th></tr></thead>
 <tbody>
-<tr v-click><td>1</td><td>store→load reorder arming <code>avail_event</code></td><td>Cloud Hypervisor <code>72b73615</code></td><td>deadlock</td><td>2</td></tr>
-<tr v-click><td>2</td><td>arm <code>avail_event</code> from a fresh <code>avail.idx</code></td><td>rust-vmm <code>vm-virtio</code> <code>6be66cd</code></td><td>deadlock</td><td>2</td></tr>
-<tr v-click><td>3</td><td>load→load reorder: ring entry before <code>avail.idx</code></td><td>Firecracker <code>1782e9ce</code></td><td>stale read</td><td>2</td></tr>
-<tr v-click><td>4</td><td>kick discarded while device activates</td><td>Firecracker <code>0899ee51</code>, rust-vmm <code>vhost</code> <code>8c00b88</code></td><td>deadlock</td><td>1</td></tr>
-<tr v-click class="opacity-50"><td>5</td><td>drain loop never advances <code>next_avail</code></td><td>rust-vmm <code>vhost-device</code> <code>842abb0</code></td><td>livelock</td><td>–</td></tr>
+<tr v-click="2"><td>1</td><td>store→load reorder arming <code>avail_event</code></td><td>Cloud Hypervisor <code>72b73615</code></td><td>deadlock</td><td>2</td></tr>
+<tr v-click="3"><td>2</td><td><code>avail_event</code> armed from a fresh <code>avail.idx</code></td><td>rust-vmm <code>6be66cd</code></td><td>deadlock</td><td>2</td></tr>
+<tr v-click="4"><td>3</td><td>ring entry read before <code>avail.idx</code></td><td>Firecracker <code>1782e9ce</code></td><td>stale read</td><td>2</td></tr>
+<tr v-click="5"><td>4</td><td>kick dropped while the device activates</td><td>Firecracker <code>0899ee51</code></td><td>deadlock</td><td>1</td></tr>
+<tr v-click="6" class="opacity-50"><td>5</td><td>drain loop never advances <code>next_avail</code></td><td>rust-vmm <code>842abb0</code></td><td>livelock</td><td>–</td></tr>
 </tbody>
 </table>
 
-<div v-click class="mt-4 text-sm opacity-80">
-
-Missing barriers are planted as the reordering they allow · depth estimated by hand, then confirmed: smallest PCT depth with $p_b > 0$ matches every bug
-
-</div>
-
-<!--
-Facts: found by searching commit messages for fences, memory ordering, event
-index, lost or missed notifications. Bug 5 is not planted yet (it makes the
-graph cyclic).
--->
+<style>
+table.bugs td, table.bugs th { white-space: nowrap; }
+</style>
 
 ---
-clicks: 4
+clicks: 11
 ---
 
 # Example: Bug 4, the Lost Kick
 
 <div v-click="1"><BugKick :step="Math.max(0, $clicks - 1)" /></div>
 
-<!--
-Facts: Firecracker and rust-vmm vhost fixed this independently. The closed
-forms are checked against the solver in tests/closed_form.rs to 1e-12.
--->
-
 ---
 
 # Scheduling Strategies
 
-<table class="text-sm">
+<table v-click="1" class="text-sm">
 <thead><tr><th>Strategy</th><th>Picks next</th><th>Models</th></tr></thead>
 <tbody>
-<tr v-click><td>uniform</td><td>each enabled task with prob. ½</td><td>plain random walk</td></tr>
-<tr v-click><td>biased(<i>p</i>)</td><td>driver with prob. <i>p</i></td><td>one side running faster</td></tr>
-<tr v-click><td>sticky(<i>s</i>)</td><td>last task again with prob. <i>s</i></td><td>long time slices</td></tr>
-<tr v-click><td>PCT(<i>d</i>)</td><td>highest priority enabled task, <i>d</i> − 1 random priority drops</td><td>Burckhardt et al., Fig. 7</td></tr>
+<tr v-click="1" :class="{ markov: $clicks >= 5 }"><td>uniform</td><td>each enabled task with prob. ½</td><td>plain random walk</td></tr>
+<tr v-click="2" :class="{ markov: $clicks >= 5 }"><td>biased(<i>p</i>)</td><td>driver with prob. <i>p</i></td><td>one side running faster</td></tr>
+<tr v-click="3" :class="{ markov: $clicks >= 5 }"><td>sticky(<i>s</i>)</td><td>last task again with prob. <i>s</i></td><td>long time slices</td></tr>
+<tr v-click="4"><td>PCT</td><td>highest priority enabled task, with random priority drops</td><td>Burckhardt et al., Fig. 7</td></tr>
 </tbody>
 </table>
 
-<div v-click class="mt-6 text-sm opacity-80">
-uniform, biased, sticky only look at which tasks are enabled (and who ran last) → a Markov chain
+<div v-click="6" class="mt-6 text-center text-lg">
+scheduling decisions based only on where you are and what's enabled → <span style="color: var(--c-accent)">Markov chain</span>
 </div>
 
-<!--
--->
+<style>
+tr.markov td { background: rgba(187, 154, 247, 0.16); transition: background 0.4s ease; }
+tr.markov td:first-child { box-shadow: inset 3px 0 0 var(--c-accent); }
+</style>
 
 ---
-clicks: 4
+clicks: 6
 ---
 
-# PCT: Probabilistic Concurrency Testing
+# Solving for $p_b$ – Markov Chains
 
-<div v-click="1"><PctDemo :step="Math.max(0, $clicks - 1)" /></div>
+<div class="absolute top-12 right-14 px-3 py-1 rounded border text-sm opacity-80" style="border-color: var(--c-grid)">uniform strategy</div>
 
-<!--
-Facts: priorities d..d+n-1 assigned at random, d-1 change points uniform in
-[1,k]. n = 2 here, k is the longest run.
--->
+<div v-click="1"><MarkovChain :step="2" :solve="Math.max(0, $clicks - 1)" /></div>
+
+<div class="text-center -mt-2 min-h-[3.5em]">
+<div v-if="$clicks >= 2 && $clicks <= 4" class="text-lg">
+
+$h$ = the probability of reaching the bug from that state
+
+</div>
+<div v-if="$clicks >= 2 && $clicks <= 4" class="text-base opacity-80 mt-1">
+
+work backwards from the ends: each $h$ is the weighted average of the next states' $h$
+
+</div>
+<div v-if="$clicks === 5" class="text-lg">
+
+$h(\text{start}) = \tfrac12 \cdot 1 + \tfrac12 \cdot 0 = \tfrac12 = p_b$
+
+</div>
+<div v-if="$clicks >= 6">
+<div class="text-lg">
+
+solve the chain → the exact $p_b$ of a single run
+
+</div>
+<div class="text-sm opacity-70 mt-1">
+
+same as $p_b = e_{s_0}^T (I - Q)^{-1} R_b$ for an absorbing chain · up to 5.8M states per graph
+
+</div>
+</div>
+</div>
+
+---
+clicks: 3
+---
+
+# PCT: Bug Depth
+
+<div v-click="1" class="text-center text-lg mb-2">
+
+depth $d$ = the fewest orderings between threads needed to trigger the bug
+
+</div>
+
+<div v-click="1"><PctDepth :step="Math.max(0, $clicks - 1)" /></div>
+
+<div v-click="3" class="text-center text-lg">
+
+e.g. the lost kick: kick before clear → $d = 1$
+
+</div>
 
 ---
 clicks: 5
 ---
 
-# Finding $p_b$ Exactly
+# PCT: Probabilistic Concurrency Testing
 
-<div class="w-[86%] mx-auto -mt-4"><div v-click="1"><Absorption :step="Math.max(0, $clicks - 1)" /></div></div>
+<div class="text-sm opacity-70 -mt-2 mb-6">Burckhardt et al., 2010: a randomized scheduler with a guarantee</div>
 
-<div v-click="5" class="text-center text-sm opacity-80 -mt-2">
+<div class="flex flex-col gap-5 text-lg">
+<div v-click="1">
 
-same as $p_b = e_{s_0}^T (I - Q)^{-1} R_b$ for an absorbing chain · up to 5.8M states per graph
+**1.** give the $n$ threads a random priority order
 
 </div>
+<div v-click="2">
 
-<!--
-Facts: enumerate every reachable state from the start, merging equal states.
-States that can't reach the bug are set to 0 first. Acyclic graphs solve in one
-backwards pass; a linear solve is the fallback for cycles.
--->
+**2.** pick $d - 1$ change points at random among the $k$ steps, for a depth $d$ bug
+
+</div>
+<div v-click="3">
+
+**3.** always run the highest priority enabled thread
+
+</div>
+<div v-click="4">
+
+**4.** at a change point, the running thread drops to the lowest priority
+
+</div>
+</div>
+
+<div v-click="5" class="text-center mt-8 text-lg" style="color: var(--c-accent)">
+
+all the randomness is drawn up front, then the run is deterministic
+
+</div>
 
 ---
+clicks: 3
+---
 
-# Finding $p_b$ Exactly: PCT
+# PCT: An Example
 
-<div class="text-center mt-8 text-lg">
+<div v-click="1"><PctDemo :step="Math.max(0, $clicks - 1)" /></div>
 
-PCT is **not** Markov in the global state, but its randomness is finite
+---
+clicks: 4
+---
+
+# PCT: The Guarantee
+
+<div class="flex flex-col items-center gap-6 mt-10 text-lg">
+<div v-click="1">
+
+the right thread starts on top: probability $\frac{1}{n}$
+
+</div>
+<div v-click="2">
+
+each of the $d - 1$ change points lands on the right step: probability $\frac{1}{k}$
+
+</div>
+<div v-click="3" class="text-2xl mt-4" style="color: var(--c-accent)">
+
+$p_b \ \ge\ \dfrac{1}{n \cdot k^{d-1}}$
+
+</div>
+<div v-click="4" class="mt-4">
+
+a <b>lower bound</b>: how loose is it?
+
+</div>
+</div>
+
+---
+clicks: 3
+---
+
+# Why PCT Isn't a Markov Chain
+
+<div v-click="1"><PctNotMarkov :step="Math.max(0, $clicks - 1)" /></div>
+
+<div v-click="3" class="text-center text-lg mt-2">
+
+same state, different next step: the choice depends on hidden priorities, not just the state
 
 </div>
 
-<div class="text-center mt-6 text-2xl" v-click>
+---
+clicks: 5
+---
 
-$n! \times k^{d-1}$ possible runs
+# Solving for $p_b$ – PCT
 
-</div>
+<div class="absolute top-12 right-14 px-3 py-1 rounded border text-sm opacity-80" style="border-color: var(--c-grid)">PCT, d = 2</div>
 
-<div class="text-center mt-6" v-click>
+<div v-click="1" class="text-center text-lg">
 
-run every combination of priority order and change points, count the ones that hit the bug
-
-</div>
-
-<div class="text-center mt-4 text-sm opacity-70" v-click>
-
-e.g. $d = 4$, $k = 294$: 2 × 294³ ≈ 51M runs
+the randomness is finite: $n! \times k^{d-1}$ runs, each equally likely · here $2! \times 3 = 6$
 
 </div>
 
-<!--
--->
+<table class="text-sm mt-4 pct-grid">
+<thead v-click="2"><tr><th>priority order</th><th>change point 1</th><th>change point 2</th><th>change point 3</th></tr></thead>
+<tbody>
+<tr v-click="2"><td>T1 &gt; T2</td><td class="ok">clear · kick · serve</td><td class="bug">kick · clear → deadlock</td><td class="bug">kick · clear → deadlock</td></tr>
+<tr v-click="3"><td>T2 &gt; T1</td><td class="bug">kick · clear → deadlock</td><td class="ok">clear · kick · serve</td><td class="ok">clear · kick · serve</td></tr>
+</tbody>
+</table>
+
+<div v-click="4" class="text-center text-xl mt-4">
+
+$p_b = \frac{\text{runs that hit the bug}}{\text{all runs}} = \frac{3}{6} = \frac12$
+
+</div>
+
+<div v-click="5" class="text-center text-sm opacity-70 mt-3">
+
+run every combination, count the bugs · e.g. $d = 4$, $k = 294$: 2 × 294³ ≈ 51M runs
+
+</div>
+
+<style>
+.pct-grid td, .pct-grid th { white-space: nowrap; }
+.pct-grid td.ok { color: var(--c-ok); }
+.pct-grid td.bug { color: var(--c-bug); }
+</style>
