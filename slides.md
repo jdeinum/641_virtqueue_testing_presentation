@@ -308,6 +308,9 @@ integer, and every choice is recorded for replay.
 A run fails on: no task enabled (deadlock / lost wakeup), or a task's own check
 (stale descriptor, bad head). The correct protocol never fails under any
 schedule.
+
+Harness was checked with bug 4s closed form, and I validated that uniform,
+biased, and sticky were all the same under the model as when done by hand.
 -->
 
 ---
@@ -652,7 +655,7 @@ clicks: 3
 <div v-click="3" class="text-center mt-1 [&_p]:my-1">
 <div>
 
-132 configurations, run until 1000 failures each: every estimate within 7% of the exact $p_b$
+132 configurations, run until 1000 failures each: every estimate within about 7% of the exact $p_b$
 
 </div>
 <div class="text-sm opacity-70">
@@ -667,6 +670,8 @@ the 12 with $p_b = 0$: no failure in 1M runs
 Some configurations had p_b = 0, namely the pct schedulers on bugs 1-3 which had
 depth = 2.
 
+The 7% error is around 2 standard deviations above the mean, which are both
+calculated using negative binomial dist. The mean is 3.2%.
 -->
 
 ---
