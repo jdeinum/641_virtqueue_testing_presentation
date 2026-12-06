@@ -114,9 +114,9 @@ Given a set of **hand planted, real world bugs** in a simplified virtqueue model
 <table v-click="1" class="tight">
 <thead><tr><th>Work</th><th>What it gives</th><th>Missing</th></tr></thead>
 <tbody>
-<tr v-click="2"><td><b>PCT</b> <span class="opacity-60">Burckhardt et al., 2010</span></td><td>randomized scheduler, worst case lower bound on p<sub>b</sub></td><td>how far a real bug sits above the bound</td></tr>
+<tr v-click="2"><td><b>Learning from Mistakes</b> <span class="opacity-60">Lu et al., 2008</span></td><td>105 real bugs: 97% atomicity or order violations, 96% need ≤ 2 threads</td><td>a way to test for them, it justifies small bounds</td></tr>
 <tr v-click="3"><td><b>CHESS</b> <span class="opacity-60">Musuvathi et al., 2008</span></td><td>controls every scheduling decision, pausing only at synchronization</td><td>how likely a random schedule hits the bug</td></tr>
-<tr v-click="4"><td><b>Learning from Mistakes</b> <span class="opacity-60">Lu et al., 2008</span></td><td>105 real bugs: 97% atomicity or order violations, 96% need ≤ 2 threads</td><td>a way to test for them, it justifies small bounds</td></tr>
+<tr v-click="4"><td><b>PCT</b> <span class="opacity-60">Burckhardt et al., 2010</span></td><td>randomized scheduler, worst case lower bound on p<sub>b</sub></td><td>how far a real bug sits above the bound</td></tr>
 <tr v-click="5"><td><b>Deterministic simulation testing</b> <span class="opacity-60">FoundationDB, 2021</span></td><td>the whole system on one seeded scheduler, so any failure replays</td><td>how likely a run is to hit the bug</td></tr>
 </tbody>
 </table>
@@ -438,7 +438,7 @@ clicks: 6
 
 # Solving for $p_b$ – Markov Chains
 
-<div class="absolute top-12 right-14 px-3 py-1 rounded border text-sm opacity-80" style="border-color: var(--c-grid)">uniform strategy</div>
+<div class="absolute top-12 right-14 px-3 py-1 rounded border text-sm opacity-80" style="border-color: var(--c-grid)">bug 4, simplified · uniform</div>
 
 <div v-click="1"><MarkovChain :step="2" :solve="Math.max(0, $clicks - 1)" /></div>
 
@@ -478,6 +478,10 @@ In the harness: enumerate every reachable state from the start, merging equal
 states. States that can't reach the bug are set to 0 first. Acyclic graphs
 solve in one backwards pass, a linear solve is the fallback for cycles.
 Biased and sticky work the same way (sticky adds "who ran last" to the state).
+
+The chain is bug 4 cut down to the steps that race: kick against clear. The
+driver's earlier steps never touch pending, so they only add states that lead
+to the same place. The real bug 4 graph has about 56,000 states.
 -->
 
 ---
@@ -628,51 +632,67 @@ simpler to enumerate the runs directly.
 -->
 
 ---
-clicks: 6
+clicks: 8
 ---
 
 # Solving for $p_b$ – PCT
 
-<div class="absolute top-12 right-14 px-3 py-1 rounded border text-sm opacity-80" style="border-color: var(--c-grid)">PCT, d = 2</div>
+<div class="absolute top-12 right-14 px-3 py-1 rounded border text-sm opacity-80" style="border-color: var(--c-grid)">bug 4, simplified · PCT, d = 2</div>
 
-<div v-click="1" class="text-center text-lg">
+<div v-if="$clicks <= 2" v-click="1"><RaceSteps :step="Math.max(0, $clicks - 1)" /></div>
+
+<div v-else>
+
+<div v-click="3" class="text-center text-lg">
 
 the randomness is finite: $n! \times k^{d-1}$ runs, each equally likely · here $2! \times 3 = 6$
 
 </div>
 
-<table class="text-sm mt-4 pct-grid">
-<thead v-click="2"><tr><th>priority order</th><th>change point 1</th><th>change point 2</th><th>change point 3</th></tr></thead>
+<div v-click="4" class="text-center text-sm opacity-80 mt-3">
+
+only the steps that race: <span class="t1">T1</span> (driver) kicks · <span class="t2">T2</span> (device) clears, then serves if kicked · each cell is one whole run
+
+</div>
+
+<table class="text-sm mt-2 pct-grid">
+<thead v-click="4"><tr><th>on top first</th><th>change point at step 1</th><th>change point at step 2</th><th>change point at step 3</th></tr></thead>
 <tbody>
-<tr v-click="3"><td>T1 &gt; T2</td><td class="ok">clear · kick · serve</td><td class="bug">kick · clear → deadlock</td><td class="bug">kick · clear → deadlock</td></tr>
-<tr v-click="4"><td>T2 &gt; T1</td><td class="bug">kick · clear → deadlock</td><td class="ok">clear · kick · serve</td><td class="ok">clear · kick · serve</td></tr>
+<tr v-click="5"><td><span class="t1">T1</span> on top</td><td><span class="t2">clear</span> → <span class="t1">kick</span> → <span class="t2">serve</span> <b class="ok">✓</b></td><td><span class="t1">kick</span> → <span class="t2">clear</span> <b class="bug">✗ deadlock</b></td><td><span class="t1">kick</span> → <span class="t2">clear</span> <b class="bug">✗ deadlock</b></td></tr>
+<tr v-click="6"><td><span class="t2">T2</span> on top</td><td><span class="t1">kick</span> → <span class="t2">clear</span> <b class="bug">✗ deadlock</b></td><td><span class="t2">clear</span> → <span class="t1">kick</span> → <span class="t2">serve</span> <b class="ok">✓</b></td><td><span class="t2">clear</span> → <span class="t1">kick</span> → <span class="t2">serve</span> <b class="ok">✓</b></td></tr>
 </tbody>
 </table>
 
-<div v-click="5" class="text-center text-xl mt-4">
+<div v-click="7" class="text-center text-xl mt-4">
 
 $p_b = \frac{\text{runs that hit the bug}}{\text{all runs}} = \frac{3}{6} = \frac12$
 
 </div>
 
-<div v-click="6" class="text-center text-sm opacity-70 mt-3">
+<div v-click="8" class="text-center text-sm opacity-70 mt-3">
 
 run every combination, count the bugs · e.g. $d = 4$, $k = 294$: 2 × 294³ ≈ 51M runs
 
 </div>
 
+</div>
+
 <style>
 .pct-grid td, .pct-grid th { white-space: nowrap; }
-.pct-grid td.ok { color: var(--c-ok); }
-.pct-grid td.bug { color: var(--c-bug); }
+.pct-grid .ok { color: var(--c-ok); }
+.pct-grid .bug { color: var(--c-bug); }
+.slidev-layout .t1 { color: var(--c-driver); font-weight: 700; }
+.slidev-layout .t2 { color: var(--c-device); font-weight: 700; }
 </style>
 
 <!--
 This is the same lost kick as the Markov chain slide, under PCT with n = 2, d =
-2, k = 3. Every run is fixed by the priority order and the change point, so
+2, k = 3. It is bug 4 cut down to the steps that race: the driver's earlier
+steps (write desc, write ring, publish idx, read event) never touch pending, so
+they can't change the outcome and are left out. That keeps k = 3 and the table
+to 6 runs; the real model has k = 118 and every step. Every run is fixed by the priority order and the change point, so
 there are 2! x 3 = 6 runs, each with probability 1/6. Run all six, count the
-deadlocks: 3, so p_b = 1/2 exactly. The bound for this depth 1 bug is 1/n = 1/2:
-tight here, but this is a toy.
+deadlocks: 3, so p_b = 1/2 exactly.
 -->
 
 ---
