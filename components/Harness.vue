@@ -70,7 +70,7 @@ const on = (n: number) => (props.step >= n ? 1 : 0)
 
     <div class="flex flex-col gap-5">
       <div v-click="1"><b>Models a virtqueue</b><div class="text-sm opacity-75">driver and device are the two threads, around shared guest memory</div></div>
-      <div v-click="2"><b>Sans-IO</b><div class="text-sm opacity-75">each side is a plain state machine; one step yields one effect, which is one scheduling point</div></div>
+      <div v-click="2"><b>Sans-IO</b><div class="text-sm opacity-75">each side is a plain state machine, one step yields one effect, which is one scheduling point</div></div>
       <div v-click="3"><b>One seed</b><div class="text-sm opacity-75">every choice comes from a single integer, so any run replays exactly</div></div>
       <div v-click="4"><b>One step function</b><div class="text-sm opacity-75">the seeded runs and the exact solver share it, so they can't disagree</div></div>
     </div>

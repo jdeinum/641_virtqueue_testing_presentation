@@ -61,7 +61,7 @@ const fmt = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `
         <text x="300" y="144" text-anchor="middle" class="muted" style="font-size:11px">the virtqueue</text>
         <line x1="182" y1="130" x2="223" y2="130" stroke="var(--c-fg)" />
         <line x1="377" y1="130" x2="418" y2="130" stroke="var(--c-fg)" />
-        <text x="300" y="220" text-anchor="middle" style="font-size:16px">n = 2: a device and its driver are a two-thread program</text>
+        <text x="300" y="220" text-anchor="middle" style="font-size:16px">n = 2: a device and its driver are a two thread program</text>
       </g>
 
       <!-- 2: each side's script from the spec -->

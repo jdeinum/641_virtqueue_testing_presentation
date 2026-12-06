@@ -19,21 +19,19 @@ mdc: true
 
 <div class="mt-12">Jacob Deinum</div>
 
+<!--
+-->
+
 ---
-clicks: 5
+clicks: 8
 ---
 
-# Why Care?
+# Why Care? A Simplified Example
 
 <div v-click="1"><CounterBug :step="Math.max(0, $clicks - 1)" /></div>
 
----
-clicks: 4
----
-
-# Why Care?
-
-<div v-click="1"><CounterBug mode="required" :step="Math.max(0, $clicks - 1)" /></div>
+<!--
+-->
 
 ---
 
@@ -69,6 +67,13 @@ One access is assumed to happen before another, but nothing enforces that order
 Definitions and data: Lu et al., <i>Learning from Mistakes</i>, 2008
 </div>
 
+<!--
+Lu et al. 105 bugs from MySQL, Apache, Mozilla, OpenOffice. 
+
+92% manifest once a partial order over at most 4 accesses is enforced. This is
+why two parties and a few requests is enough.
+-->
+
 ---
 clicks: 3
 ---
@@ -77,13 +82,16 @@ clicks: 3
 
 <div v-click="1"><SchedTree :step="Math.max(0, $clicks - 1)" /></div>
 
+<!--
+-->
+
 ---
 
 # Problem Statement
 
 <div class="text-center text-lg mt-6" v-click>
 
-Given a set of **hand-planted, real-world bugs** in a simplified virtqueue model:
+Given a set of **hand planted, real world bugs** in a simplified virtqueue model:
 
 </div>
 
@@ -96,6 +104,9 @@ Given a set of **hand-planted, real-world bugs** in a simplified virtqueue model
 </v-clicks>
 </div>
 
+<!--
+-->
+
 ---
 
 # Prior Work
@@ -105,10 +116,14 @@ Given a set of **hand-planted, real-world bugs** in a simplified virtqueue model
 <tbody>
 <tr v-click="2"><td><b>PCT</b> <span class="opacity-60">Burckhardt et al., 2010</span></td><td>randomized scheduler, worst case lower bound on p<sub>b</sub></td><td>how far a real bug sits above the bound</td></tr>
 <tr v-click="3"><td><b>CHESS</b> <span class="opacity-60">Musuvathi et al., 2008</span></td><td>controls every scheduling decision, pausing only at synchronization</td><td>how likely a random schedule hits the bug</td></tr>
-<tr v-click="4"><td><b>Learning from Mistakes</b> <span class="opacity-60">Lu et al., 2008</span></td><td>105 real bugs: 97% atomicity or order violations, 96% need ≤ 2 threads</td><td>a way to test for them; it justifies small bounds</td></tr>
+<tr v-click="4"><td><b>Learning from Mistakes</b> <span class="opacity-60">Lu et al., 2008</span></td><td>105 real bugs: 97% atomicity or order violations, 96% need ≤ 2 threads</td><td>a way to test for them, it justifies small bounds</td></tr>
 <tr v-click="5"><td><b>Deterministic simulation testing</b> <span class="opacity-60">FoundationDB, 2021</span></td><td>the whole system on one seeded scheduler, so any failure replays</td><td>how likely a run is to hit the bug</td></tr>
 </tbody>
 </table>
+
+<!--
+None of these knows the true p_b for the program being tested
+-->
 
 ---
 clicks: 9
@@ -118,6 +133,12 @@ clicks: 9
 
 <div v-click="1"><BaseModel :step="Math.max(0, $clicks - 1)" /></div>
 
+<!--
+Two small functions share x (starting at 1). Thread 1 increments it,
+thread 2 doubles it, each through a local copy. The scheduler may pause
+before any line.
+-->
+
 ---
 clicks: 9
 ---
@@ -125,6 +146,18 @@ clicks: 9
 # The Problem
 
 <div v-click="1"><Explosion :step="Math.max(0, $clicks - 1)" /></div>
+
+<!--
+Real programs have far more than 3 instructions per thread, and more
+than 2 threads. 
+
+(nk)!/(k!)^n interleavings for n threads of k steps each.
+
+
+n = 2, k = 3 is the base model's 20. Two threads of 100 instructions already
+give about 10^59, and if threads loop forever runs never end and p_b is not
+even defined
+-->
 
 ---
 
@@ -134,7 +167,7 @@ clicks: 9
 <div v-click class="p-5 rounded border-2 card-border flex flex-col gap-3">
 <div class="text-sm opacity-60">shrinks <i>k</i></div>
 <div class="text-lg font-bold">1. Fewer scheduling points</div>
-<div class="text-sm opacity-80">pause only before synchronization and shared accesses; the local work in between runs atomically</div>
+<div class="text-sm opacity-80">pause only before synchronization and shared accesses, the local work in between runs atomically</div>
 <div class="text-xs opacity-60 mt-auto">CHESS (Musuvathi et al., 2008)</div>
 </div>
 <div v-click class="p-5 rounded border-2 card-border flex flex-col gap-3">
@@ -151,6 +184,20 @@ clicks: 9
 </div>
 </div>
 
+<!--
+Scheduling points (k): CHESS only lets the scheduler switch threads at
+synchronization operations. Local work touches nothing the other thread can see,
+so running it atomically loses no outcome, under sequential consistency for a
+data race free program. This one is free.
+
+Threads (n): Lu et al. found 96% of the 105 real bugs they studied need at most
+two threads. This is a tradeoff: a bug needing three is missed.
+
+Depth: bound the number of steps per run. Without it runs can go forever and p_b
+is not defined over finite runs. This one is also a trade off: a bug deeper than
+the bound is missed.
+-->
+
 ---
 clicks: 3
 ---
@@ -158,6 +205,19 @@ clicks: 3
 # What Is a Paravirtual Device?
 
 <Paravirt :step="$clicks" />
+
+<!--
+In full emulation the guest thinks it has real hardware, and every
+register access traps into the hypervisor. A paravirtual guest knows it is
+virtualized and uses a driver written for that: the virtio driver in the guest
+kernel. The device side is just a program in the hypervisor process on the host
+which serves requests using the host's real disk or NIC.
+
+They share guest memory: the virtqueue rings. The driver kicks the device when
+there is new work, and the device interrupts the driver when work is done. Two
+programs running at the same time over one shared memory region: a two thread
+concurrent program.
+-->
 
 ---
 clicks: 4
@@ -167,6 +227,22 @@ clicks: 4
 
 <Scoping :step="$clicks" />
 
+<!--
+Two parties (Lu et al.: 96% of bugs need at most 2 threads).
+
+The VIRTIO spec fixes each side's script: 11 program counters each. Each program
+counter is one atomic step from the previous slide (local work, then one shared
+access), so the spec fixes the steps. Bounding r bounds every run: k is about 19
+steps per request, and states grow from 50 (r=1) to about 855k (r=14) for bug 1
+at q=2.
+
+Tractable: every reachable state can be enumerated, so p_b is exact, with no
+sampling. 
+
+Interesting: the bugs are real ones from rust-vmm, Firecracker and Cloud
+Hypervisor, and every virtio device (net, blk, vsock, ...) uses this transport.
+-->
+
 ---
 clicks: 9
 ---
@@ -174,6 +250,12 @@ clicks: 9
 # The Virtio Split Virtqueue
 
 <div class="w-[92%] mx-auto -mt-4"><div v-click="1"><Virtqueue :step="Math.max(0, $clicks - 1)" /></div></div>
+
+<!--
+Driver in the guest, device in the VMM. The spec defines every access, which
+gives well defined state transitions. Event index suppression (used_event,
+avail_event) is where real lost wakeup bugs are.
+-->
 
 ---
 
@@ -198,6 +280,9 @@ clicks: 9
 </div>
 </div>
 
+<!--
+-->
+
 ---
 clicks: 4
 ---
@@ -205,6 +290,25 @@ clicks: 4
 # The Harness
 
 <Harness :step="$clicks" />
+
+<!--
+Sans-IO: driver and device are plain state machines. The engine picks who steps
+next. Follows CHESS in controlling every scheduling decision, without
+intercepting calls. The same step function drives the seeded runs and the exact
+analysis, so they can't disagree.
+
+A global state = driver + device program counters , the shared memory, pending
+kick/interrupt flags and a fault flag.
+
+Nondeterminism: memory starts zeroed, q and r fixed so every run ends,
+sequentially consistent memory, schedules come from a ChaCha8Rng seeded with one
+integer, and every choice is recorded for replay.
+
+
+A run fails on: no task enabled (deadlock / lost wakeup), or a task's own check
+(stale descriptor, bad head). The correct protocol never fails under any
+schedule.
+-->
 
 ---
 
@@ -227,9 +331,18 @@ To see which strategy finds bugs best, we need **real bugs** to look for
 </div>
 <div v-click="4" class="p-4 rounded border-2 card-border flex flex-col gap-2">
 <div class="font-bold">3. Plant the fix in reverse</div>
-<div class="text-sm opacity-80">keep the bugs that fit the two-party model, and undo each fix in the model</div>
+<div class="text-sm opacity-80">keep the bugs that fit the two party model, and undo each fix in the model</div>
 </div>
 </div>
+
+<!--
+Real fixes from production VMMs make the comparison mean something, and planting
+them in a small model keeps the state space exact.
+
+Process: searched commit messages for fences, memory ordering, event index,
+lost or missed notifications, followed the git history of the virtqueue files
+in each project. A missing barrier is planted as the reordering it allows.
+-->
 
 ---
 
@@ -250,6 +363,13 @@ To see which strategy finds bugs best, we need **real bugs** to look for
 table.bugs td, table.bugs th { white-space: nowrap; }
 </style>
 
+<!--
+The 5 bugs I found, 4 is the most explainable, so I focus on that one. 
+
+Bug 5 requires our model handles cycles, which it currently doesn't and I'll
+mention this in future work.
+-->
+
 ---
 clicks: 11
 ---
@@ -257,6 +377,10 @@ clicks: 11
 # Example: Bug 4, the Lost Kick
 
 <div v-click="1"><BugKick :step="Math.max(0, $clicks - 1)" /></div>
+
+<!--
+A real bug that can be modelled and understood easily!
+-->
 
 ---
 
@@ -280,6 +404,9 @@ scheduling decisions based only on where you are and what's enabled → <span st
 tr.markov td { background: var(--c-accent-soft); transition: background 0.4s ease; }
 tr.markov td:first-child { box-shadow: inset 3px 0 0 var(--c-accent); }
 </style>
+
+<!--
+-->
 
 ---
 clicks: 6
@@ -316,8 +443,21 @@ solve the chain → the exact $p_b$ of a single run
 </div>
 </div>
 
+<!--
+Solve backwards. h(s) is the chance of reaching the bug from s. The ends are
+known: h = 1 at the bug, 0 at a clean end. Every other state takes the
+probability weighted average of its successors: a and c have one successor
+each (h = 1 and 0), then b (h = 0), then the start:
+h(s0) = 1/2 · 1 + 1/2 · 0 = 1/2 = p_b.
+
+In the harness: enumerate every reachable state from the start, merging equal
+states. States that can't reach the bug are set to 0 first. Acyclic graphs
+solve in one backwards pass, a linear solve is the fallback for cycles.
+Biased and sticky work the same way (sticky adds "who ran last" to the state).
+-->
+
 ---
-clicks: 3
+clicks: 2
 ---
 
 # PCT: Bug Depth
@@ -330,11 +470,12 @@ depth $d$ = the fewest orderings between threads needed to trigger the bug
 
 <div v-click="1"><PctDepth :step="Math.max(0, $clicks - 1)" /></div>
 
-<div v-click="3" class="text-center text-lg">
-
-e.g. the lost kick: kick before clear → $d = 1$
-
-</div>
+<!--
+Depth is the minimum number of ordering constraints, each "step a of
+one thread before step b of another", that are enough to make the bug happen.
+Ordering bugs are depth 1, atomicity violations depth 2. Most real bugs are
+shallow, which is the bet PCT makes.
+-->
 
 ---
 clicks: 5
@@ -373,6 +514,17 @@ all the randomness is drawn up front, then the run is deterministic
 
 </div>
 
+<!--
+Burckhardt et al. 2010.
+
+At the start of a run: give the n threads a random priority order, and pick d -
+1 change points uniformly among the k steps. Then run deterministically: always
+step the highest priority enabled thread, at change point i, the running thread
+drops to priority i (below everyone). The priority order handles the first
+ordering constraint, each extra one needs a priority change, so a depth d bug
+takes d - 1 change points.
+-->
+
 ---
 clicks: 3
 ---
@@ -380,6 +532,10 @@ clicks: 3
 # PCT: An Example
 
 <div v-click="1"><PctDemo :step="Math.max(0, $clicks - 1)" /></div>
+
+<!--
+Facts: n = 2, d = 2: one change point, at step 4. k is the longest run.
+-->
 
 ---
 clicks: 3
@@ -405,6 +561,13 @@ $p_b \ \ge\ \dfrac{1}{n \cdot k^{d-1}}$
 </div>
 </div>
 
+<!--
+For a bug of depth d, PCT finds it in one run with probability at least
+1 / (n k^(d-1)): 1/n for the right priority order, and 1/k for each change
+point to land where it is needed. This holds for every program, so it is a
+worst case.
+-->
+
 ---
 clicks: 3
 ---
@@ -418,6 +581,17 @@ clicks: 3
 same state, different next step: the choice depends on hidden priorities, not just the state
 
 </div>
+
+<!--
+PCT draws its randomness up front (a priority order and d - 1 change
+points), then runs deterministically.
+
+Two runs in the same global state can pick differently, because their hidden
+priorities or step counts differ. So the state graph with fixed edge
+probabilities doesn't exist for PCT. Adding the priorities and step count into
+the state would work, but multiplies every state by n! k^(d-1) copies, it's
+simpler to enumerate the runs directly.
+-->
 
 ---
 clicks: 6
@@ -459,6 +633,14 @@ run every combination, count the bugs · e.g. $d = 4$, $k = 294$: 2 × 294³ ≈
 .pct-grid td.bug { color: var(--c-bug); }
 </style>
 
+<!--
+This is the same lost kick as the Markov chain slide, under PCT with n = 2, d =
+2, k = 3. Every run is fixed by the priority order and the change point, so
+there are 2! x 3 = 6 runs, each with probability 1/6. Run all six, count the
+deadlocks: 3, so p_b = 1/2 exactly. The bound for this depth 1 bug is 1/n = 1/2:
+tight here, but this is a toy.
+-->
+
 ---
 clicks: 3
 ---
@@ -479,6 +661,13 @@ the 12 with $p_b = 0$: no failure in 1M runs
 
 </div>
 </div>
+
+<!--
+
+Some configurations had p_b = 0, namely the pct schedulers on bugs 1-3 which had
+depth = 2.
+
+-->
 
 ---
 clicks: 5
@@ -503,6 +692,14 @@ table.exact td, table.exact th { white-space: nowrap; }
 table.exact td:nth-child(n+3), table.exact th:nth-child(n+3) { text-align: right; }
 </style>
 
+<!--
+- Bug 4 under uniform is exactly 1/32 for every queue size and request count
+  we tried: the lost kick only depends on the first few steps.
+- PCT at the bug's own depth sits close to its bound here: ratio 5, 10, 1
+  and 1. The bound gets much looser at higher d (next slide).
+- Uniform beats PCT on bugs 1–3, PCT wins big on bug 4 (0.50 vs 0.031).
+-->
+
 ---
 clicks: 4
 ---
@@ -519,6 +716,18 @@ up to 6 orders of magnitude apart · every bug peaks at a high $p$ or $s$ (0.75�
 
 </div>
 
+<!--
+Biased and sticky swept from 0.05 to 0.95 in steps of 0.05, each point an exact
+solve. The dots at 0.5 are uniform: biased(0.5) and sticky(0.5) are exactly
+uniform.
+
+Every bug does best with a high setting here: biased peaks at p = 0.8, 0.9,
+0.8, 0.95 and sticky at s = 0.75, 0.8, 0.8, 0.95 (bugs 1-4). That's the
+driver running more often, or long time slices. At the low end p_b drops to
+1e-7 (bug 3 under sticky(0.05), bug 4 under biased(0.05)). At queue size 4 some
+bugs peak at p = 0.25-0.35 instead.
+-->
+
 ---
 clicks: 4
 ---
@@ -534,6 +743,13 @@ clicks: 4
 exact $p_b$ ÷ bound $\frac{1}{n k^{d-1}}$: within 10× at a bug's own depth, up to 19 million× at $d = 4$
 
 </div>
+
+<!--
+
+Increasing d beyond a bugs real depth decreases the bound by k without actually
+making the real p_b any lower, making the ratio higher.
+
+-->
 
 ---
 clicks: 4
@@ -554,7 +770,7 @@ clicks: 4
 </div>
 <div v-click="3">
 
-**Lopsided schedules beat uniform.** Some bias wins in every configuration (2–25×), usually favouring the driver; sticky(0.8) beats uniform in all 24.
+**Lopsided schedules beat uniform.** Some bias wins in every configuration (2–25×), usually favouring the driver, sticky(0.8) beats uniform in all 24.
 
 </div>
 <div v-click="4">
@@ -564,18 +780,25 @@ clicks: 4
 </div>
 </div>
 
+<!--
+Bound is only close at a bugs exact depth, and decreases heavily when
+overshooting depth, which you dont actuall know.
+-->
+
 ---
-clicks: 4
+clicks: 6
 ---
 
 # Limitations
 
-<div class="text-xl mt-10 [&_li]:my-6">
+<div class="text-xl mt-8 [&_li]:my-4">
 
 <v-clicks>
 
-- sequentially consistent memory; missing barriers planted as the reorderings they allow
+- sequentially consistent memory, missing barriers planted as the reorderings they allow
 - small instances: queue size 2 and 4, at most 14 requests
+- bounded runs: the endless device loop is unrolled, so the real system's cycles are out of scope
+- indices never get near the 16 bit wrap, so bugs at the wrapping boundary are missed
 - bugs planted in a model, not run in the real code
 - only part of the virtio spec: one split virtqueue and its notifications
 
@@ -604,16 +827,35 @@ Bug 5's drain loop never ends, so its state graph has **cycles** and a run never
 </div>
 <div v-click="2" class="p-5 rounded border-2 text-base [&_li]:my-1" style="border-color: var(--c-grid)">
 
-### Weaker memory models
+### Index wrap
 
-Today each missing barrier is **planted** as the one reordering it allows.
+Runs start at index 0 and stop after 14 requests, so the 16 bit indices **never wrap**.
 
-- give each thread a store buffer (x86-TSO); every flush becomes one more scheduling choice
-- then Arm: let loads pass loads and stores too
-- remove the barriers one at a time and let the solver report which ones matter, and their exact $p_b$
+- start every index at an offset like 65,533: the state an idle queue reaches after 65,533 requests
+- then a 6 request run crosses the wrap in the same number of steps
+- sweep the offset so the wrap lands at every point in the run
+- plant real wrap bugs (an index compared without wrapping) and solve their exact $p_b$
 
 </div>
 </div>
+
+<!--
+Bug 5 (the drain loop that never advances next_avail) is a livelock: the state
+graph has a cycle, so the single backwards pass doesn't apply as is. Tarjan's
+algorithm finds the strongly connected components in linear time, a closed one
+(no edge out) that completes no request is a livelock, and collapsing it to one
+terminal bug state removes that cycle. Cycles a run can still leave (transient
+SCCs) would need a small linear solve within each SCC, or the existing fallback.
+
+Index wrap: the indices are u16 and start at 0, with at most 14 requests,
+so a wrap never happens. Starting every index (avail.idx, used.idx, the
+event fields and both sides' copies) at 65,533 is a legal state: an idle
+queue after 65,533 completed requests. The state count is unchanged, since
+it is only a relabelling. Correct code must give the same p_b at every
+offset, which doubles as a sanity check, and a planted wrap bug (a plain
+comparison instead of wrapping arithmetic) would only show up near the
+boundary.
+-->
 
 ---
 layout: cover

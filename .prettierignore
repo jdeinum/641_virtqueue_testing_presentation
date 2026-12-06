@@ -1,0 +1,4 @@
+# Slidev decks: Prettier reflows slide frontmatter and inline HTML, which
+# breaks slide boundaries and click numbering
+slides.md
+*.md

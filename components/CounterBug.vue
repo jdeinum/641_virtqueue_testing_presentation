@@ -1,19 +1,16 @@
 <script setup lang="ts">
 // The report's Algorithm 1: T1 aborts if C >= 2^10 and otherwise resets C to 1,
-// T2 doubles C. Two modes, one per slide:
-//   typical:  0 code, 1..3 the first three picks of a coin flip schedule, one
-//             per click (C: 1, 2, 4), 4 the rest of it
-//   required: 0 the coin flip schedule the typical slide ended on, 1 the
-//             abort check turns red, 2 the whole schedule the bug needs, all
-//             at once (no tick animation), 3 its probability under a coin
-//             flip, (1/2)^10. Once C reaches
-//             1024 the abort is certain: doubling never lowers C, and the next
-//             T1 step aborts.
+// T2 doubles C. Steps:
+//   0 code
+//   1..3 the first three picks of a coin flip schedule, one per click (C: 1, 2, 4)
+//   4 the rest of it, ticking in
+//   5 the abort check turns red
+//   6 the schedule the bug needs, T2 ten times, all at once
+//   7 its probability under a coin flip, (1/2)^10. Once C reaches 1024 the
+//     abort is certain: doubling never lowers C, and the next T1 step aborts.
 import { computed, onUnmounted, ref, watch } from 'vue'
 
-const props = withDefaults(defineProps<{ step: number; mode?: 'typical' | 'required' }>(), {
-  mode: 'typical',
-})
+const props = defineProps<{ step: number }>()
 
 type Cell = { t: 1 | 2; c: number | 'abort' }
 
@@ -34,24 +31,21 @@ const typical = trace([1, 2, 2, 1, 2, 1, 2, 2, 2, 1, 2, 1, 1, 2, 2, 1])
 // from C = 1: T2 ten times in a row
 const required = trace([2, 2, 2, 2, 2, 2, 2, 2, 2, 2])
 
-// the required slide opens on the typical schedule, then swaps at click 2
-const full = computed(() => (props.mode === 'required' && props.step >= 2 ? required : typical))
+// the coin flip schedule until step 6, then the one the bug needs
+const full = computed(() => (props.step >= 6 ? required : typical))
 // How many squares are on screen. Going from the first square to the whole
-// schedule ticks one square at a time, so shared C counts along with them.
+// coin flip schedule ticks one square at a time, so shared C counts along.
 const TICK_MS = 180
 const shown = ref(0)
 let timer: ReturnType<typeof setInterval> | undefined
 watch(
-  () => [props.step, props.mode] as const,
+  () => props.step,
   () => {
     clearInterval(timer)
-    const required = props.mode === 'required'
-    const target = required
-      ? full.value.length
-      : props.step >= 4 ? full.value.length : props.step
-    // only the rest of the typical schedule ticks in; single picks and the
-    // whole required schedule jump straight there
-    if (required || target < full.value.length || shown.value < 1 || target <= shown.value) {
+    const target = props.step >= 4 ? full.value.length : props.step
+    // only the rest of the coin flip schedule ticks in; single picks and the
+    // required schedule jump straight there
+    if (props.step !== 4 || shown.value < 1 || target <= shown.value) {
       shown.value = target
       return
     }
@@ -84,8 +78,8 @@ const x0 = computed(() => 400 - (full.value.length * cw) / 2)
       <text x="12" y="24" font-weight="700" fill="var(--c-driver)">Thread 1</text>
       <text x="12" y="50" class="mono" style="font-size:14px">loop:</text>
       <text x="30" y="68" class="mono" style="font-size:14px"
-        :style="{ fill: mode === 'required' && step >= 1 ? 'var(--c-bug)' : 'var(--c-fg)' }"
-        :font-weight="mode === 'required' && step >= 1 ? 700 : 400">if C ≥ 1024: abort()</text>
+        :style="{ fill: step >= 5 ? 'var(--c-bug)' : 'var(--c-fg)' }"
+        :font-weight="step >= 5 ? 700 : 400">if C ≥ 1024: abort()</text>
       <text x="30" y="86" class="mono" style="font-size:14px">else: C ← 1</text>
     </g>
     <g transform="translate(530,20)">
@@ -118,7 +112,7 @@ const x0 = computed(() => 400 - (full.value.length * cw) / 2)
     </g>
 
     <!-- probability -->
-    <text v-if="mode === 'required' && step >= 3" x="400" y="296" text-anchor="middle" class="mono"
+    <text v-if="step >= 7" x="400" y="296" text-anchor="middle" class="mono"
       style="font-size:34px; fill: var(--c-bug)" font-weight="700">≈ 0.001</text>
   </svg>
 </template>
