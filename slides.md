@@ -35,6 +35,27 @@ clicks: 8
 
 ---
 
+# Outline
+
+<div v-click="1" class="text-xl mt-6 [&_li]:my-2">
+
+1. Background
+2. The problem
+3. The system under test
+4. Approach
+5. Modelling & solving for p<sub>b</sub>
+6. Validation
+7. Results
+8. Wrap up
+
+</div>
+
+<!--
+Roadmap. Keep it quick: one sentence per section.
+-->
+
+---
+
 # Background: Concurrency Bugs
 
 <div class="flex flex-col gap-10 mt-8">
