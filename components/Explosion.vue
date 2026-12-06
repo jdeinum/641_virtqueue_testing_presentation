@@ -19,7 +19,7 @@ const s = computed(() => props.step)
 const threads = [
   { name: 'Thread 1', color: 'var(--c-driver)', lines: ['a = x', 'a = a + 1', 'x = a'], last: 'y = a' },
   { name: 'Thread 2', color: 'var(--c-device)', lines: ['b = x', 'b = b * 2', 'x = b'], last: 'b = y' },
-  { name: 'Thread n', color: 'var(--c-accent)', lines: ['z = y', 'z = f(z)', 'y = z'], last: 'x = z' },
+  { name: 'Thread n', color: 'var(--c-fg)', lines: ['z = y', 'z = f(z)', 'y = z'], last: 'x = z' },
 ]
 
 const cols = ['3', '20', '100', '1000', '∞']
@@ -89,8 +89,8 @@ const cellClass = (r: number, c: number) => (feasible.has(`${r},${c}`) ? '' : 'h
           </tbody>
         </table>
         <!-- legend, with the first red box -->
-        <div class="flex items-center gap-2 text-sm fade" :class="{ on: s >= ROW0 }">
-          <span class="legend-swatch" /> infeasible
+        <div class="flex items-center gap-2 text-sm fade whitespace-nowrap" :class="{ on: s >= ROW0 }">
+          <span class="legend-swatch" /> infeasible <span class="opacity-60">(&gt; 1 week)</span>
         </div>
       </div>
     </div>

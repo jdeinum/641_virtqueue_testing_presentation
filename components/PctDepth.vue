@@ -13,7 +13,7 @@ const dev = 'var(--c-device)'
   <svg class="fig" viewBox="0 0 820 270" width="100%">
     <defs>
       <marker id="pd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-        <path d="M0 0 L10 5 L0 10 Z" fill="var(--c-bug)" />
+        <path d="M0 0 L10 5 L0 10 Z" fill="var(--c-accent)" />
       </marker>
     </defs>
 
@@ -28,7 +28,7 @@ const dev = 'var(--c-device)'
       <text x="285" y="80" text-anchor="middle" class="mono" style="font-size:13px">x = init</text>
       <rect x="60" y="148" width="110" height="34" rx="5" fill="var(--c-cell)" :style="{ stroke: dev }" />
       <text x="115" y="170" text-anchor="middle" class="mono" style="font-size:13px">use x</text>
-      <line x1="170" y1="150" x2="228" y2="92" style="stroke: var(--c-bug)" stroke-width="2.5" marker-end="url(#pd-arrow)" />
+      <line x1="170" y1="150" x2="228" y2="92" style="stroke: var(--c-accent)" stroke-width="2.5" marker-end="url(#pd-arrow)" />
       <text x="190" y="230" text-anchor="middle" style="font-size:14px">1 constraint: use before init</text>
     </g>
 
@@ -45,8 +45,8 @@ const dev = 'var(--c-device)'
       <text x="315" y="80" text-anchor="middle" class="mono" style="font-size:13px">use x</text>
       <rect x="155" y="148" width="110" height="34" rx="5" fill="var(--c-cell)" :style="{ stroke: dev }" />
       <text x="210" y="170" text-anchor="middle" class="mono" style="font-size:13px">x = null</text>
-      <line x1="140" y1="92" x2="190" y2="146" style="stroke: var(--c-bug)" stroke-width="2.5" marker-end="url(#pd-arrow)" />
-      <line x1="232" y1="146" x2="282" y2="94" style="stroke: var(--c-bug)" stroke-width="2.5" marker-end="url(#pd-arrow)" />
+      <line x1="140" y1="92" x2="190" y2="146" style="stroke: var(--c-accent)" stroke-width="2.5" marker-end="url(#pd-arrow)" />
+      <line x1="232" y1="146" x2="282" y2="94" style="stroke: var(--c-accent)" stroke-width="2.5" marker-end="url(#pd-arrow)" />
       <text x="190" y="230" text-anchor="middle" style="font-size:14px">2 constraints: check, then null, then use</text>
     </g>
   </svg>

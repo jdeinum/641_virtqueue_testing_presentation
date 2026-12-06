@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // How the problem is made tractable, following the report. Clicks: 1 a device
 // and driver are two threads, 2 the spec fixes each side's atomic steps, 3 bounding
-// the request count r bounds every run.
+// the request count r bounds every run (axes), 4 the state counts.
 import { computed } from 'vue'
 import { linScale, logScale } from '../utils/chart'
 
@@ -41,7 +41,7 @@ const fmt = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `
     <div class="flex flex-col gap-3">
       <div v-for="(c, i) in constraints" :key="c.title" class="p-3 rounded border-2 transition-all duration-500"
         :class="s > i ? 'opacity-100' : 'opacity-0'"
-        :style="{ borderColor: s === i + 1 ? 'var(--c-accent)' : 'var(--c-grid)' }">
+        :style="{ borderColor: Math.min(s, 3) === i + 1 ? 'var(--c-accent)' : 'var(--c-grid)' }">
         <div class="font-bold">{{ i + 1 }}. {{ c.title }}</div>
         <div class="text-sm opacity-70">{{ c.body }}</div>
       </div>
@@ -83,9 +83,11 @@ const fmt = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `
         <text x="70" y="22" style="font-size:13px" class="muted">reachable states (log scale)</text>
         <line x1="66" x2="550" y1="250" y2="250" stroke="var(--c-grid)" />
         <g v-for="(z, i) in sizes" :key="z.r">
+          <g :opacity="s >= 4 ? 1 : 0" style="transition: opacity 0.4s">
           <rect :x="bx(i) + 12" :y="by(z.states)" :width="bx(1) - bx(0) - 24" :height="250 - by(z.states)" rx="4"
-            fill="var(--c-accent)" opacity="0.8" />
+            fill="var(--c-heading)" opacity="0.85" />
           <text :x="bx(i + 0.5)" :y="by(z.states) - 8" text-anchor="middle" class="mono" style="font-size:12px">{{ fmt(z.states) }}</text>
+          </g>
           <text :x="bx(i + 0.5)" y="270" text-anchor="middle" style="font-size:13px">r = {{ z.r }}</text>
           <text :x="bx(i + 0.5)" y="288" text-anchor="middle" class="muted" style="font-size:11px">k = {{ z.k }}</text>
         </g>

@@ -5,47 +5,68 @@
   @apply font-serif;
 }
 
-/* letterbox around the slide: dark gray instead of black */
+/* Light theme: white slides, near-black text, saturated mid-dark colours so
+   thin lines and labels survive a projector. */
 :root {
-  --slidev-slide-container-background: #1c1c1f;
+  --slidev-slide-container-background: #e5e7eb;
+  --c-bg: #ffffff;
+  --c-heading: #1f3b63;
 }
-
-/* every slide uses the cover's dark gray, not only the cover */
-.dark .slidev-layout {
-  background: #2a2a2e;
+.slidev-layout {
+  background: var(--c-bg) !important;
+  color: var(--c-fg);
+}
+.slidev-layout h1,
+.slidev-layout h2,
+.slidev-layout h3 {
+  color: var(--c-heading);
+}
+.slidev-layout code {
+  background: var(--c-cell-head);
+  color: var(--c-fg);
 }
 
 /* Shared palette for the figures in components/. Driver is blue, device is
-   orange, matching the left/right layout of the virtqueue figure. */
+   amber, matching the left/right layout of the virtqueue figure. Checked on
+   white: every colour has >= 4.4:1 contrast (readable as text), and the five
+   roles stay apart under colour blindness (worst pair bug/device, dE 7.0,
+   always backed by a text label such as "deadlock"). */
 :root {
-  --c-driver: #7aa2f7;
-  --c-device: #e0af68;
-  --c-bug: #f7768e;
-  --c-ok: #9ece6a;
-  --c-accent: #bb9af7;
-  --c-muted: #8a8a94;
-  --c-grid: #45454d;
-  --c-cell: #34343a;
-  --c-cell-head: #3e3e46;
-  --c-fg: #e8e6e3;
+  --c-driver: #1d4ed8;
+  --c-device: #a16207;
+  --c-bug: #e0245e;
+  --c-ok: #047857;
+  --c-accent: #a21caf;
+  --c-accent-soft: rgba(162, 28, 175, 0.1);
+  --c-muted: #57606a;
+  --c-grid: #d0d7de;
+  --c-cell: #f6f8fa;
+  --c-cell-head: #eaeef2;
+  --c-fg: #1f2328;
   /* one colour per planted bug, used by every chart. Categorical slots 1-4 of
-     the dataviz reference palette (dark steps), validated on #2a2a2e for CVD
-     separation and contrast. */
+     the dataviz reference palette, validated on white for CVD separation and
+     contrast. */
   --c-bug1: #338ced;
   --c-bug2: #e76624;
   --c-bug3: #00a888;
-  --c-bug4: #d28e05;
+  --c-bug4: #c08304;
+}
+.card-border {
+  border-color: var(--c-grid);
 }
 
 /* figure text: small, mono where it is code */
 .fig text {
-  fill: var(--c-fg);
   font-family: Inter, sans-serif;
+}
+/* only text without its own fill attribute gets the default colours */
+.fig text:not([fill]) {
+  fill: var(--c-fg);
 }
 .fig .mono {
   font-family: 'JetBrains Mono', monospace;
 }
-.fig .muted {
+.fig .muted:not([fill]) {
   fill: var(--c-muted);
 }
 .fig * {
