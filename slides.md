@@ -794,8 +794,11 @@ Configurations are is a set of queue size, request count, bug, and schedule
 Some configurations had p_b = 0, namely the pct schedulers on bugs 1-3 which had
 depth = 2.
 
-The 7% error is around 2 standard deviations above the mean, which are both
-calculated using negative binomial dist. The mean is 3.2%.
+Running until r = 1000 failures makes the run count negative binomial, so the
+relative error of p̂ has SD ≈ sqrt((1 - p) / r) ≤ 1/sqrt(1000) ≈ 3.2%,
+independent of p. The worst of the 132 configurations is 7% ≈ 2.2σ. The
+expected maximum of 132 draws is about 2.6σ (≈ 8%), so this is consistent with
+correct sampling. (Signed error has mean ≈ 0; mean absolute error ≈ 2.5%.)
 -->
 
 ---
