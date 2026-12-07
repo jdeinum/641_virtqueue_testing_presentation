@@ -31,6 +31,21 @@ clicks: 8
 <div v-click="1"><CounterBug :step="Math.max(0, $clicks - 1)" /></div>
 
 <!--
+The story: two threads, one counter. Almost every schedule is fine, and the
+abort needs T2 to win ten times in a row. A random scheduler hits that about
+once in a thousand runs. So a test suite can pass a thousand times and the bug
+is still there.
+
+Why that matters: the real version of this code is virtio, the I/O path of
+almost every cloud VM. Firecracker runs AWS Lambda and Fargate, Cloud
+Hypervisor and crosvm run other clouds and ChromeOS, and virtio shows up in
+car and embedded hypervisors too. When it goes wrong the VM's disk or network
+just stops (a deadlock) or reads the wrong data (a stale read).
+
+And "one in a thousand" is not rare at that scale: millions of VMs doing
+thousands of requests a second hit a one in a million interleaving every day.
+These bugs pass every test and then show up in production, which is exactly
+when they are hardest to debug.
 -->
 
 ---
@@ -126,6 +141,18 @@ Given a set of **hand planted, real world bugs** in a simplified virtqueue model
 </div>
 
 <!--
+"Hand planted" means I put each bug into the model myself, on purpose.
+
+How: I took a real fix from a VMM's git history, worked out the smallest change
+that undoes it, and wrote that change into my device model behind a switch.
+For example, bug 4's fix was "don't throw away a kick that arrived while the
+device was starting up", so the planted version throws it away. A missing
+memory barrier is planted as the reordering that barrier was there to stop.
+
+Only one bug is switched on per run, and with all of them off the model is the
+correct protocol, which never fails under any schedule. So any failure is
+caused by that one bug, and the bugs are real ones, just living in a small
+model instead of the original code.
 -->
 
 ---
@@ -142,8 +169,38 @@ Given a set of **hand planted, real world bugs** in a simplified virtqueue model
 </tbody>
 </table>
 
+<div v-click="6" class="mt-8 text-center text-lg">
+
+**This work:** the *exact* p<sub>b</sub> for real bugs in a small real system, to measure how good PCT's bound and other schedulers really are
+
+</div>
+
 <!--
-None of these knows the true p_b for the program being tested
+How I differ, row by row:
+
+- Lu et al. tell us what real bugs look like (small, two threads). I use that
+  to justify a small model, but they don't test anything.
+- CHESS controls every scheduling decision and can explore all of them, but it
+  answers "is there a bad schedule?", not "how likely is a random run to find
+  it?". I borrow its idea of one scheduling point per shared access.
+- PCT gives a probability, but only a lower bound that holds for every
+  program. Nobody knew how close that bound is on a real bug. I compute the
+  true number and compare.
+- DST (FoundationDB, and now TigerBeetle, Antithesis) runs the whole system on
+  one seeded scheduler, so any failure replays. It finds bugs, but can't say
+  how many runs a bug needs. My harness is a tiny DST, plus an exact answer.
+
+The common gap: none of them knows the true p_b for the program under test.
+
+Why pick one small piece of software: an exact answer needs every reachable
+state, which is hopeless for a whole hypervisor. A virtqueue is small enough to
+enumerate, has a written spec that fixes every step, and is where real bugs
+actually happened. A small system with exact answers is a ruler: it tells you
+how good a strategy or a bound really is, and that carries over to the big
+systems you can only sample.
+
+My contribution, in one line: exact p_b for real concurrency bugs, used to
+measure how loose PCT's bound is and which schedulers actually find bugs.
 -->
 
 ---
@@ -387,6 +444,10 @@ them in a small model keeps the state space exact.
 Process: searched commit messages for fences, memory ordering, event index,
 lost or missed notifications, followed the git history of the virtqueue files
 in each project. A missing barrier is planted as the reordering it allows.
+
+Intuition: think of each bug as a switch in the model. Off, the device follows
+the spec. On, the device behaves exactly like the buggy commit did, and nothing
+else changes. That is what lets the same model measure every bug fairly.
 -->
 
 ---
