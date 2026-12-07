@@ -140,21 +140,6 @@ Given a set of **hand planted, real world bugs** in a simplified virtqueue model
 </v-clicks>
 </div>
 
-<!--
-"Hand planted" means I put each bug into the model myself, on purpose.
-
-How: I took a real fix from a VMM's git history, worked out the smallest change
-that undoes it, and wrote that change into my device model behind a switch.
-For example, bug 4's fix was "don't throw away a kick that arrived while the
-device was starting up", so the planted version throws it away. A missing
-memory barrier is planted as the reordering that barrier was there to stop.
-
-Only one bug is switched on per run, and with all of them off the model is the
-correct protocol, which never fails under any schedule. So any failure is
-caused by that one bug, and the bugs are real ones, just living in a small
-model instead of the original code.
--->
-
 ---
 
 # Prior Work
@@ -474,6 +459,19 @@ The 5 bugs I found, 4 is the most explainable, so I focus on that one.
 
 Bug 5 requires our model handles cycles, which it currently doesn't and I'll
 mention this in future work.
+
+"Hand planted" means I put each bug into the model myself, on purpose.
+
+How: I took a real fix from a VMM's git history, worked out the smallest change
+that undoes it, and wrote that change into my device model behind a switch.
+For example, bug 4's fix was "don't throw away a kick that arrived while the
+device was starting up", so the planted version throws it away. A missing
+memory barrier is planted as the reordering that barrier was there to stop.
+
+Only one bug is switched on per run, and with all of them off the model is the
+correct protocol, which never fails under any schedule. So any failure is
+caused by that one bug, and the bugs are real ones, just living in a small
+model instead of the original code.
 -->
 
 ---
