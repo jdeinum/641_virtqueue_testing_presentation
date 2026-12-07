@@ -161,8 +161,6 @@ Given a set of **hand planted, real world bugs** in a simplified virtqueue model
 </div>
 
 <!--
-How I differ, row by row:
-
 - Lu et al. tell us what real bugs look like (small, two threads). I use that
   to justify a small model, but they don't test anything.
 - CHESS controls every scheduling decision and can explore all of them, but it
@@ -175,17 +173,10 @@ How I differ, row by row:
   one seeded scheduler, so any failure replays. It finds bugs, but can't say
   how many runs a bug needs. My harness is a tiny DST, plus an exact answer.
 
-The common gap: none of them knows the true p_b for the program under test.
+None of them knows the true p_b for the program under test.
 
-Why pick one small piece of software: an exact answer needs every reachable
-state, which is hopeless for a whole hypervisor. A virtqueue is small enough to
-enumerate, has a written spec that fixes every step, and is where real bugs
-actually happened. A small system with exact answers is a ruler: it tells you
-how good a strategy or a bound really is, and that carries over to the big
-systems you can only sample.
-
-My contribution, in one line: exact p_b for real concurrency bugs, used to
-measure how loose PCT's bound is and which schedulers actually find bugs.
+I find exact p_b for real concurrency bugs, used to measure how loose PCT's bound is
+and which schedulers actually find bugs.
 -->
 
 ---
